@@ -1,0 +1,217 @@
+import type {
+  Account,
+  Card,
+  Category,
+  Household,
+  Membership,
+  Movement,
+  Pocket,
+} from '../domain/types'
+
+export function toSnakeHousehold(row: Household) {
+  return {
+    id: row.id,
+    name: row.name,
+    timezone: row.timezone,
+    invite_code: row.inviteCode,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeHousehold(row: Record<string, string>): Household {
+  return {
+    id: row.id,
+    name: row.name,
+    timezone: row.timezone,
+    inviteCode: row.invite_code,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function toSnakeMembership(row: Membership) {
+  return {
+    household_id: row.householdId,
+    user_id: row.userId,
+    display_name: row.displayName,
+    locale: row.locale,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeMembership(row: Record<string, string>): Membership {
+  return {
+    householdId: row.household_id,
+    userId: row.user_id,
+    displayName: row.display_name,
+    locale: (row.locale as Membership['locale']) || 'es',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function toSnakeAccount(row: Account) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    name: row.name,
+    type: row.type,
+    bank: row.bank,
+    last_four: row.lastFour,
+    opening_balance: row.openingBalance,
+    archived_at: row.archivedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeAccount(row: Record<string, unknown>): Account {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    name: String(row.name),
+    type: row.type as Account['type'],
+    bank: row.bank == null ? null : String(row.bank),
+    lastFour: row.last_four == null || row.last_four === '' ? null : String(row.last_four),
+    openingBalance: Number(row.opening_balance),
+    archivedAt: (row.archived_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function toSnakeCard(row: Card) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    name: row.name,
+    bank: row.bank,
+    kind: row.kind,
+    brand: row.brand,
+    last_four: row.lastFour,
+    credit_limit: row.creditLimit,
+    min_uses_per_period: row.minUsesPerPeriod,
+    linked_account_id: row.linkedAccountId,
+    opening_balance: row.openingBalance,
+    archived_at: row.archivedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeCard(row: Record<string, unknown>): Card {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    name: String(row.name),
+    bank: String(row.bank ?? ''),
+    kind: row.kind as Card['kind'],
+    brand: (row.brand as Card['brand']) ?? null,
+    lastFour: row.last_four == null || row.last_four === '' ? null : String(row.last_four),
+    creditLimit: row.credit_limit == null ? null : Number(row.credit_limit),
+    minUsesPerPeriod: row.min_uses_per_period == null ? null : Number(row.min_uses_per_period),
+    linkedAccountId: (row.linked_account_id as string | null) ?? null,
+    openingBalance: Number(row.opening_balance ?? 0),
+    archivedAt: (row.archived_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function toSnakePocket(row: Pocket) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    name: row.name,
+    target: row.target,
+    color: row.color,
+    archived_at: row.archivedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakePocket(row: Record<string, unknown>): Pocket {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    name: String(row.name),
+    target: row.target == null ? null : Number(row.target),
+    color: String(row.color),
+    archivedAt: (row.archived_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function toSnakeCategory(row: Category) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    name: row.name,
+    kind: row.kind,
+    icon: row.icon,
+    color: row.color,
+    archived_at: row.archivedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeCategory(row: Record<string, unknown>): Category {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    name: String(row.name),
+    kind: row.kind as Category['kind'],
+    icon: String(row.icon ?? ''),
+    color: String(row.color ?? ''),
+    archivedAt: (row.archived_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function toSnakeMovement(row: Movement) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    occurred_on: row.occurredOn,
+    type: row.type,
+    amount: row.amount,
+    description: row.description,
+    account_id: row.accountId,
+    to_account_id: row.toAccountId,
+    card_id: row.cardId,
+    pocket_id: row.pocketId,
+    category_id: row.categoryId,
+    allocate_direction: row.allocateDirection,
+    created_by: row.createdBy,
+    voided_at: row.voidedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeMovement(row: Record<string, unknown>): Movement {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    occurredOn: String(row.occurred_on),
+    type: row.type as Movement['type'],
+    amount: Number(row.amount),
+    description: String(row.description ?? ''),
+    accountId: (row.account_id as string | null) ?? null,
+    toAccountId: (row.to_account_id as string | null) ?? null,
+    cardId: (row.card_id as string | null) ?? null,
+    pocketId: (row.pocket_id as string | null) ?? null,
+    categoryId: (row.category_id as string | null) ?? null,
+    allocateDirection: (row.allocate_direction as Movement['allocateDirection']) ?? null,
+    createdBy: String(row.created_by),
+    voidedAt: (row.voided_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}

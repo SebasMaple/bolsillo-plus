@@ -1,0 +1,86 @@
+:root {
+  --bg: #f4ede1;
+  --bg-elevated: #fff8ee;
+  --ink: #1c2421;
+  --ink-muted: #5c6b66;
+  --teal: #0e5c55;
+  --teal-soft: #d7edea;
+  --gold: #c4a35a;
+  --danger: #b42318;
+  --ok: #0f7a4a;
+  --warn: #b45309;
+  --line: rgba(28, 36, 33, 0.1);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #121916;
+  --bg-elevated: #1b2420;
+  --ink: #f3ede3;
+  --ink-muted: #9aa8a3;
+  --teal: #5ddbd0;
+  --teal-soft: #1a3330;
+  --gold: #e0c07a;
+  --danger: #f97066;
+  --ok: #5dcaa0;
+  --warn: #f6b45a;
+  --line: rgba(243, 237, 227, 0.12);
+  color-scheme: dark;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+#root {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.sheet-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
