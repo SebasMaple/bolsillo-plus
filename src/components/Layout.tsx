@@ -10,9 +10,9 @@ export function AppShell({
   onAdd: () => void
 }) {
   const { t } = useTranslation()
-  const { online, pending } = useApp()
+  const { online, pending, snapshot } = useApp()
   const location = useLocation()
-  const hideNav = location.pathname.startsWith('/guide')
+  const hideNav = location.pathname.startsWith('/guide') || !snapshot?.household
 
   return (
     <div className="flex min-h-[100dvh] flex-col pt-[var(--safe-top)]">

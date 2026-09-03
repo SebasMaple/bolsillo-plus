@@ -14,6 +14,7 @@ import { supabase } from '../data/supabase'
 import { bindSyncListeners, flushOutbox, pullHousehold, startRealtime } from '../data/sync'
 import type { Snapshot } from '../domain/types'
 import i18n from '../i18n'
+import { log, logError, logWarn } from '../lib/log'
 
 type ThemePref = 'system' | 'light' | 'dark'
 type AuthUser = { id: string; email?: string }
@@ -50,63 +51,99 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
   const [theme, setThemeState] = useState<ThemePref>('system')
 
+  // Live queries – re-run automatically when IndexedDB changes.
   const householdId = useLiveQuery(async () => (await db.meta.get('householdId'))?.value)
   const pending = useLiveQuery(() => db.outbox.count()) ?? 0
   const snapshot = useLiveQuery(async () => {
     if (!householdId) return null
-    return loadSnapshot(householdId)
+    log('snapshot', 'loading snapshot for household', householdId)
+    const snap = await loadSnapshot(householdId)
+    log('snapshot', 'snapshot loaded', {
+      household: snap.household?.name ?? null,
+      accounts: snap.accounts.length,
+      movements: snap.movements.length,
+      categories: snap.categories.length,
+    })
+    return snap
   }, [householdId]) as Snapshot | null | undefined
 
+  /**
+   * Resolves the current user from Supabase session or local meta.
+   * Called on mount and whenever the Supabase auth state changes.
+   */
   const refreshAuth = useCallback(async () => {
+    log('auth', 'refreshAuth called')
     try {
       if (supabase) {
         const { data } = await supabase.auth.getSession()
         const sessionUser = data.session?.user
         if (sessionUser) {
+          log('auth', 'cloud session found', { id: sessionUser.id, email: sessionUser.email })
           setUser({ id: sessionUser.id, email: sessionUser.email })
           await setMeta('userId', sessionUser.id)
           await setMeta('authMode', 'cloud')
+
           const { data: membership } = await supabase
             .from('memberships')
             .select('household_id, locale')
             .eq('user_id', sessionUser.id)
             .limit(1)
             .maybeSingle()
+
           if (membership?.household_id) {
+            log('auth', 'membership found', { householdId: membership.household_id, locale: membership.locale })
             await setMeta('householdId', membership.household_id as string)
             await pullHousehold(membership.household_id as string)
             if (membership.locale === 'en' || membership.locale === 'es') {
               await i18n.changeLanguage(membership.locale)
               localStorage.setItem('locale', membership.locale)
             }
+          } else {
+            logWarn('auth', 'cloud user has no membership yet — onboarding needed')
           }
           return
         }
+        log('auth', 'no active Supabase session')
       }
+
+      // Fall back to local user stored in IndexedDB meta.
       const localId = await getMeta('userId')
       const mode = await getMeta('authMode')
-      if (localId && mode === 'local') setUser({ id: localId })
-      else setUser(null)
-    } catch {
+      if (localId && mode === 'local') {
+        log('auth', 'local user found', { id: localId })
+        setUser({ id: localId })
+      } else {
+        log('auth', 'no user — showing welcome/login')
+        setUser(null)
+      }
+    } catch (err) {
+      logError('auth', 'refreshAuth threw an error', err)
       setUser(null)
     } finally {
       setReady(true)
+      log('auth', 'ready = true')
     }
   }, [])
 
+  // Bootstrap: theme, first auth check, network listeners, Supabase auth subscription.
   useEffect(() => {
+    log('auth', 'AppProvider mounted — bootstrapping')
     bindSyncListeners()
     const pref = (localStorage.getItem('theme') as ThemePref | null) ?? 'system'
     setThemeState(pref)
     applyTheme(pref)
     void refreshAuth()
-    const { data } = supabase?.auth.onAuthStateChange(() => {
+
+    const { data } = supabase?.auth.onAuthStateChange((event) => {
+      log('auth', `Supabase onAuthStateChange: ${event}`)
       void refreshAuth()
     }) ?? { data: { subscription: { unsubscribe() {} } } }
-    const onOnline = () => setOnline(true)
-    const onOffline = () => setOnline(false)
+
+    const onOnline = () => { log('sync', 'network online'); setOnline(true) }
+    const onOffline = () => { logWarn('sync', 'network offline'); setOnline(false) }
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
+
     return () => {
       data.subscription.unsubscribe()
       window.removeEventListener('online', onOnline)
@@ -114,14 +151,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshAuth])
 
+  // When householdId becomes available, pull fresh data and start realtime sync.
   useEffect(() => {
-    if (!householdId) return
-    void pullHousehold(householdId)
-    void startRealtime(householdId)
-    void flushOutbox()
+    if (!householdId) {
+      log('household', 'householdId is not set — skipping sync')
+      return
+    }
+    log('household', 'householdId resolved, starting sync', householdId)
+    void pullHousehold(householdId).then(() => log('sync', 'pullHousehold done'))
+    void startRealtime(householdId).then(() => log('sync', 'realtime connected'))
+    void flushOutbox().then(() => log('sync', 'outbox flushed'))
   }, [householdId])
 
+  // Keep theme in sync with system preference when set to 'system'.
   const setTheme = useCallback((pref: ThemePref) => {
+    log('auth', `theme changed to: ${pref}`)
     localStorage.setItem('theme', pref)
     setThemeState(pref)
     applyTheme(pref)

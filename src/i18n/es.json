@@ -11,6 +11,15 @@
     "settings": "Ajustes",
     "categories": "Categorías"
   },
+  "welcome": {
+    "headline": "Las finanzas del hogar, juntas.",
+    "sub": "Los dos ven los mismos números, en tiempo real, desde cualquier dispositivo.",
+    "feat1": "Sin tarjeta de crédito",
+    "feat2": "Funciona sin internet",
+    "feat3": "Datos 100% tuyos",
+    "cta": "Entrar o crear cuenta",
+    "ctaLocal": "Empezar sin cuenta"
+  },
   "auth": {
     "headline": "Las finanzas del hogar, juntas.",
     "sub": "Los dos ven los mismos números, desde el celular o el computador.",
@@ -28,15 +37,23 @@
     "local": "Usar solo en este dispositivo",
     "localHint": "Sirve para probar. Para que los dos vean lo mismo, configura la nube (Supabase).",
     "error": "No se pudo entrar. Revisa el correo o intenta de nuevo.",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "devReset": "Borrar todos los datos locales (solo en desarrollo)"
   },
   "onboarding": {
-    "title": "Tu hogar",
-    "sub": "Crea un hogar nuevo o únete al de tu pareja con un código.",
+    "step1of2": "PASO 1 DE 2",
+    "step2of2": "PASO 2 DE 2",
+    "nameTitle": "¿Cómo te llamas?",
+    "nameSub": "Así te verá tu pareja cuando registre un movimiento.",
+    "householdTitle": "Perfecto, {{name}}. ¿Tienes un hogar?",
+    "householdSub": "Crea uno nuevo o únete al que ya creó tu pareja.",
+    "next": "Continuar",
     "create": "Crear hogar",
-    "join": "Unirme con un código",
+    "createHint": "Soy el primero en entrar",
+    "join": "Unirme",
+    "joinHint": "Mi pareja ya tiene uno",
     "createAction": "Crear hogar",
-    "joinAction": "Unirme",
+    "joinAction": "Unirme al hogar",
     "householdName": "Nombre del hogar",
     "householdPlaceholder": "Familia Mesa",
     "yourName": "Tu nombre",

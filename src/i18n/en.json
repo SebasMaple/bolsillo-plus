@@ -11,6 +11,15 @@
     "settings": "Settings",
     "categories": "Categories"
   },
+  "welcome": {
+    "headline": "Household finances, together.",
+    "sub": "You both see the same numbers, in real time, from any device.",
+    "feat1": "No credit card needed",
+    "feat2": "Works offline",
+    "feat3": "Your data, always",
+    "cta": "Sign in or create account",
+    "ctaLocal": "Start without an account"
+  },
   "auth": {
     "headline": "Household finances, together.",
     "sub": "You both see the same numbers, from a phone or a computer.",
@@ -28,21 +37,29 @@
     "local": "Use on this device only",
     "localHint": "Fine for trying it. To share live between two people, configure the cloud (Supabase).",
     "error": "Could not sign in. Check the email or try again.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "devReset": "Delete all local data (dev only)"
   },
   "onboarding": {
-    "title": "Your household",
-    "sub": "Create a new household or join your partner's with a code.",
+    "step1of2": "STEP 1 OF 2",
+    "step2of2": "STEP 2 OF 2",
+    "nameTitle": "What's your name?",
+    "nameSub": "Your partner will see this when they log a movement.",
+    "householdTitle": "Got it, {{name}}. Do you have a household?",
+    "householdSub": "Create a new one or join the one your partner already set up.",
+    "next": "Continue",
     "create": "Create household",
-    "join": "Join with a code",
+    "createHint": "I'm the first one in",
+    "join": "Join one",
+    "joinHint": "My partner already has one",
     "createAction": "Create household",
-    "joinAction": "Join",
+    "joinAction": "Join household",
     "householdName": "Household name",
     "householdPlaceholder": "The Mesa family",
     "yourName": "Your name",
     "yourNameHint": "E.g. Sebastian",
     "code": "6-letter code",
-    "needCloud": "Joining someone else’s household needs a connection and the cloud configured."
+    "needCloud": "Joining someone else's household needs a connection and the cloud configured."
   },
   "dashboard": {
     "hello": "Hi, {{name}}",

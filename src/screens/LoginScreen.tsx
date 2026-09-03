@@ -1,15 +1,23 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ensureLocalUser } from '../data/repo'
+import { resetAppData } from '../data/db'
 import { isCloudEnabled, supabase } from '../data/supabase'
-import { Button, Chip, Field, TextInput } from '../components/ui'
+import { Button, Field, TextInput } from '../components/ui'
 import { useApp } from '../state/AppProvider'
 
 type AuthTab = 'signin' | 'signup'
 
+/**
+ * Login / sign-up form, reached from WelcomeScreen.
+ * Supports email + password (primary), magic link (secondary), and local-only mode.
+ * The back chevron returns to /welcome.
+ */
 export function LoginScreen() {
   const { t } = useTranslation()
   const { refreshAuth } = useApp()
+  const navigate = useNavigate()
   const [tab, setTab] = useState<AuthTab>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,6 +30,7 @@ export function LoginScreen() {
   const canSubmitPassword =
     trimmedEmail.length > 0 && password.length >= (tab === 'signup' ? 6 : 1)
 
+  // Signs in or creates a cloud account using the selected auth tab.
   async function submitPassword() {
     if (!supabase || !canSubmitPassword) return
     setBusy(true)
@@ -36,6 +45,7 @@ export function LoginScreen() {
     else await refreshAuth()
   }
 
+  // Sends a passwordless email link for users who prefer magic-link auth.
   async function magic() {
     if (!supabase || !trimmedEmail) return
     setBusy(true)
@@ -49,30 +59,55 @@ export function LoginScreen() {
     else setSent(true)
   }
 
+  // Creates a local-only user so the app can be tried without cloud auth.
   async function local() {
     await ensureLocalUser()
     await refreshAuth()
   }
 
-  return (
-    <div className="flex min-h-[100dvh] flex-col justify-end px-5 pb-10 pt-16">
-      <p className="text-sm font-semibold tracking-[0.2em] text-teal">BOLSILLO+</p>
-      <h1 className="mt-4 font-serif text-4xl leading-tight">{t('auth.headline')}</h1>
-      <p className="mt-3 text-muted">{t('auth.sub')}</p>
+  // Wipes all local data then reloads — dev shortcut to start fresh.
+  async function resetAndReload() {
+    await resetAppData()
+    window.location.reload()
+  }
 
+  return (
+    <div className="flex min-h-[100dvh] flex-col px-5 pb-[calc(32px+var(--safe-bottom))] pt-[calc(16px+var(--safe-top))]">
+
+      {/* ── Back chevron ─────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => navigate('/welcome')}
+        className="flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-[var(--bg-elevated)] active:scale-95 transition-transform"
+        aria-label={t('common.back')}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+
+      {/* ── Page title ───────────────────────────────────── */}
+      <div className="mt-6 mb-8">
+        <h1 className="font-serif text-3xl leading-tight">{t('auth.headline')}</h1>
+        <p className="mt-2 text-sm text-muted">{t('auth.sub')}</p>
+      </div>
+
+      {/* ── Cloud auth ────────────────────────────────────── */}
       {isCloudEnabled ? (
-        <div className="mt-8">
-          <div className="flex gap-2">
-            <Chip active={tab === 'signin'} onClick={() => setTab('signin')}>
+        <div className="grid gap-4">
+          {/* Segmented tab: Sign in / Create account */}
+          <div className="grid grid-cols-2 rounded-2xl border border-line p-1">
+            <TabButton active={tab === 'signin'} onClick={() => setTab('signin')}>
               {t('auth.signIn')}
-            </Chip>
-            <Chip active={tab === 'signup'} onClick={() => setTab('signup')}>
+            </TabButton>
+            <TabButton active={tab === 'signup'} onClick={() => setTab('signup')}>
               {t('auth.signUp')}
-            </Chip>
+            </TabButton>
           </div>
 
+          {/* Email + password form */}
           <form
-            className="mt-4 grid gap-3"
+            className="grid gap-3"
             onSubmit={(e) => {
               e.preventDefault()
               void submitPassword()
@@ -102,7 +137,8 @@ export function LoginScreen() {
             {error ? <p className="text-sm text-danger">{error}</p> : null}
           </form>
 
-          <div className="mt-4 border-t border-line pt-4">
+          {/* Magic link secondary option */}
+          <div className="border-t border-line pt-3 text-center">
             {showMagic ? (
               <div className="grid gap-3">
                 <p className="text-sm text-muted">{t('auth.magicHint')}</p>
@@ -119,7 +155,7 @@ export function LoginScreen() {
             ) : (
               <button
                 type="button"
-                className="text-sm text-teal"
+                className="text-sm text-teal underline-offset-2 hover:underline"
                 onClick={() => setShowMagic(true)}
               >
                 {t('auth.magicAlt')}
@@ -129,10 +165,49 @@ export function LoginScreen() {
         </div>
       ) : null}
 
-      <button type="button" className="mt-8 text-left text-sm text-muted" onClick={() => void local()}>
+      {/* ── Local-only shortcut ───────────────────────────── */}
+      <button
+        type="button"
+        className="mt-8 text-left text-sm text-muted"
+        onClick={() => void local()}
+      >
         {t('auth.local')}
-        <span className="mt-1 block">{t('auth.localHint')}</span>
+        <span className="mt-0.5 block text-xs opacity-70">{t('auth.localHint')}</span>
       </button>
+
+      {/* ── Dev reset button (only in dev builds) ─────────── */}
+      {import.meta.env.DEV ? (
+        <button
+          type="button"
+          className="mt-4 text-left text-xs text-danger opacity-50"
+          onClick={() => void resetAndReload()}
+        >
+          ⚠ {t('auth.devReset')}
+        </button>
+      ) : null}
     </div>
+  )
+}
+
+/** Segmented-control style tab for Sign in / Create account. */
+function TabButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-xl py-2 text-sm font-semibold transition ${
+        active ? 'bg-teal text-[var(--bg)] shadow-card' : 'text-muted'
+      }`}
+    >
+      {children}
+    </button>
   )
 }

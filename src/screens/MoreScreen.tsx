@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Card } from '../components/ui'
 import { supabase } from '../data/supabase'
@@ -10,13 +10,16 @@ import { useApp } from '../state/AppProvider'
 import type { Locale } from '../domain/types'
 import { nowIso } from '../domain/ids'
 
+// Secondary settings area: appearance, language, household info, export, and sign out.
 export function MoreScreen() {
   const { t } = useTranslation()
   const { snapshot, user, theme, setTheme, refreshAuth } = useApp()
+  const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [sheetsMsg, setSheetsMsg] = useState<string | null>(null)
   const me = snapshot?.memberships.find((m) => m.userId === user?.id)
 
+  // Updates language locally and mirrors it to the membership when possible.
   async function setLocale(locale: Locale) {
     localStorage.setItem('locale', locale)
     await i18n.changeLanguage(locale)
@@ -25,6 +28,7 @@ export function MoreScreen() {
     }
   }
 
+  // Copies the household invite code, with a prompt fallback for limited browsers.
   async function copyCode() {
     const code = snapshot?.household?.inviteCode
     if (!code) return
@@ -37,6 +41,8 @@ export function MoreScreen() {
     window.setTimeout(() => setCopied(false), 1500)
   }
 
+  // Clears auth state and pending local sync state for a clean sign-out,
+  // then navigates to /login (replace so Back doesn't return to a protected route).
   async function signOut() {
     await supabase?.auth.signOut()
     await deleteMeta('userId')
@@ -44,7 +50,7 @@ export function MoreScreen() {
     await deleteMeta('authMode')
     await db.outbox.clear()
     await refreshAuth()
-    window.location.reload()
+    navigate('/welcome', { replace: true })
   }
 
   return (

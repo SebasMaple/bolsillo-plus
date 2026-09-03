@@ -17,6 +17,7 @@ import { addMonths, monthKey, zonedYmd } from '../domain/periods'
 import { formatCop, formatLastFour } from '../domain/money'
 import { useApp } from '../state/AppProvider'
 
+// Picks a friendlier greeting based on the current local time.
 function greetingKey(): string {
   const hour = new Date().getHours()
   if (hour < 12) return 'dashboard.greetingMorning'
@@ -31,6 +32,7 @@ const movementTypeLabel: Record<string, string> = {
   pocket_allocate: 'movement.pocket',
 }
 
+// Main household summary: worth, month stats, cards, pockets, and recent movements.
 export function DashboardScreen() {
   const { t } = useTranslation()
   const { snapshot, user } = useApp()

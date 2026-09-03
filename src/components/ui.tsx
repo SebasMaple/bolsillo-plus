@@ -151,7 +151,7 @@ export function Sheet({
             ✕
           </button>
         </div>
-        <div className="sheet-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-[calc(16px+var(--safe-bottom))]">
+        <div className="sheet-scroll no-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-1 pb-[calc(16px+var(--safe-bottom))]">
           {children}
         </div>
       </div>

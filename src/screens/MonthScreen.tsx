@@ -7,6 +7,7 @@ import { formatCop } from '../domain/money'
 import { addMonths, inMonth, monthKey, zonedYmd } from '../domain/periods'
 import { useApp } from '../state/AppProvider'
 
+// Timeline view for one month, with filters and the ability to void incorrect movements.
 export function MonthScreen() {
   const { t, i18n } = useTranslation()
   const { snapshot } = useApp()
@@ -17,6 +18,7 @@ export function MonthScreen() {
   const [categoryId, setCategoryId] = useState('')
   const [who, setWho] = useState('')
 
+  // Recomputes the visible movement list when the month or filters change.
   const rows = useMemo(() => {
     if (!snapshot) return []
     return snapshot.movements
@@ -132,6 +134,7 @@ export function MonthScreen() {
   )
 }
 
+// Compact filter select used across the month screen toolbar.
 function Filter({
   label,
   value,

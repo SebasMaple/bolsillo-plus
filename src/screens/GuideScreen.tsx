@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Card } from '../components/ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 
+// Small in-app guide that explains the app's mental model and key actions.
 export function GuideScreen() {
   const { t } = useTranslation()
   const points = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] as const

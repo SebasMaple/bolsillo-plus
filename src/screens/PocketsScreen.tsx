@@ -9,6 +9,7 @@ import { parseDigits } from '../domain/money'
 import { POCKET_COLORS, type Pocket } from '../domain/types'
 import { useApp } from '../state/AppProvider'
 
+// Shows all pockets/envelopes so users can track money set aside for goals.
 export function PocketsScreen() {
   const { t } = useTranslation()
   const { snapshot } = useApp()
@@ -71,6 +72,7 @@ export function PocketsScreen() {
   )
 }
 
+// Sheet used to create a new pocket with an optional target and accent color.
 function PocketForm({
   open,
   householdId,
@@ -85,6 +87,7 @@ function PocketForm({
   const [target, setTarget] = useState('')
   const [color, setColor] = useState(POCKET_COLORS[0])
 
+  // Saves the new pocket and closes the sheet once the required data is present.
   async function save() {
     if (!name.trim()) return
     const now = nowIso()

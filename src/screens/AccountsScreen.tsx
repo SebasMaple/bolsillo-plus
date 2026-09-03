@@ -16,12 +16,14 @@ import { useApp } from '../state/AppProvider'
 const SELECT =
   'min-h-touch w-full rounded-2xl border border-line bg-elevated px-3 text-ink outline-none'
 
+// Splits a saved bank value into dropdown selection vs custom free-text fallback.
 function splitBank(name: string | null | undefined): { value: string; custom: string } {
   if (!name) return { value: '', custom: '' }
   const known = COLOMBIAN_BANKS.some((bank) => bank.name === name)
   return known ? { value: name, custom: '' } : { value: '__other', custom: name }
 }
 
+// Lists live accounts and cards and opens the same forms for create/edit flows.
 export function AccountsScreen() {
   const { t } = useTranslation()
   const { snapshot } = useApp()
@@ -157,6 +159,7 @@ export function AccountsScreen() {
   )
 }
 
+// Visual helper for credit-card usage progress against the monthly requirement.
 function UsageBar({
   uses,
   required,
@@ -176,6 +179,7 @@ function UsageBar({
   )
 }
 
+// Reusable sheet for creating or editing a bank account.
 function AccountForm({
   open,
   householdId,
@@ -224,6 +228,7 @@ function AccountForm({
     return true
   }, [name, needsBank, resolvedBank, lastFour])
 
+  // Builds the final account payload and upserts it into local storage/cloud outbox.
   async function save() {
     if (!canSave) return
     const now = nowIso()
@@ -285,6 +290,7 @@ function AccountForm({
   )
 }
 
+// Reusable sheet for creating or editing a debit/credit card.
 function CardForm({
   open,
   householdId,
@@ -342,6 +348,7 @@ function CardForm({
   const canSave =
     name.trim().length > 0 && resolvedBank.length > 0 && lastFour.length === 4 && (kind === 'debit' || !!brand)
 
+  // Builds the final card payload and upserts it into local storage/cloud outbox.
   async function save() {
     if (!canSave) return
     const now = nowIso()
@@ -443,6 +450,7 @@ function CardForm({
   )
 }
 
+// Bank selector with a curated Colombia list plus a custom "other bank" path.
 function BankPicker({
   value,
   custom,
@@ -487,6 +495,7 @@ function BankPicker({
   )
 }
 
+// Restricts the input to exactly the last four digits shown in the UI.
 function LastFourInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <TextInput

@@ -9,6 +9,7 @@ import { newId, nowIso } from '../domain/ids'
 import type { CategoryKind } from '../domain/types'
 import { useApp } from '../state/AppProvider'
 
+// Lets the household manage custom categories and preview their icon/color styling.
 export function CategoriesScreen() {
   const { t } = useTranslation()
   const { snapshot } = useApp()
@@ -28,6 +29,7 @@ export function CategoriesScreen() {
   if (!snapshot?.household) return null
   const householdId = snapshot.household.id
 
+  // Persists a new category so it becomes available in the movement sheet immediately.
   async function add() {
     if (!name.trim()) return
     const now = nowIso()

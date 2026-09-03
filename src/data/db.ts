@@ -72,3 +72,34 @@ export async function setMeta(key: string, value: string): Promise<void> {
 export async function deleteMeta(key: string): Promise<void> {
   await db.meta.delete(key)
 }
+
+/**
+ * Wipes every IndexedDB table and clears localStorage.
+ * Use in dev/testing to start completely fresh without touching DevTools.
+ */
+export async function resetAppData(): Promise<void> {
+  await db.transaction(
+    'rw',
+    db.households,
+    db.memberships,
+    db.accounts,
+    db.cards,
+    db.pockets,
+    db.categories,
+    db.movements,
+    db.outbox,
+    db.meta,
+    async () => {
+      await db.households.clear()
+      await db.memberships.clear()
+      await db.accounts.clear()
+      await db.cards.clear()
+      await db.pockets.clear()
+      await db.categories.clear()
+      await db.movements.clear()
+      await db.outbox.clear()
+      await db.meta.clear()
+    },
+  )
+  localStorage.clear()
+}
