@@ -1,0 +1,52 @@
+---
+description: Data layer conventions: Dexie, repo functions, Supabase sync
+globs: src/data/**
+alwaysApply: false
+---
+
+# Data layer
+
+## Reading data
+
+Always use `useApp().snapshot` for UI. `snapshot` is a `Snapshot` object:
+
+```ts
+{ household, memberships, accounts, cards, pockets, categories, movements }
+```
+
+Never query Dexie directly from screens/components — use `repo.ts` functions.
+
+## Writing data
+
+```ts
+saveAccount(account)     // upserts + queues for sync
+saveCard(card)
+savePocket(pocket)
+saveCategory(category)
+saveMovement(movement)
+saveMembership(membership)
+```
+
+## IDs and timestamps
+
+```ts
+import { newId, nowIso } from '../domain/ids'
+const id = newId()        // nanoid-based
+const now = nowIso()      // ISO string in Colombia timezone
+```
+
+## Dev reset
+
+```ts
+import { resetAppData } from '../data/db'
+await resetAppData()      // clears all Dexie tables + localStorage
+```
+
+## Logging
+
+```ts
+import { log, logWarn, logError } from '../lib/log'
+log('tag', 'message', optionalData)   // no-op in prod
+```
+
+Tags: `auth`, `router`, `household`, `snapshot`, `sync`, `db`

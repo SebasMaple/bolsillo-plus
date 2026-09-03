@@ -1,0 +1,47 @@
+---
+description: Bolsillo+ project structure, stack, and key conventions
+alwaysApply: true
+---
+
+# Bolsillo+ — project overview
+
+PWA: Vite + React 18 + TypeScript + Tailwind CSS.  
+Local-first: Dexie (IndexedDB) as source of truth. Supabase optional for cloud sync.  
+i18n: react-i18next, `src/i18n/es.json` + `en.json`. Always update both files when adding keys.  
+State: `useApp()` from `src/state/AppProvider.tsx` — exposes `user`, `snapshot`, `householdId`, `ready`.
+
+## File map (only the files that matter most)
+
+| Path | Purpose |
+|------|---------|
+| `src/App.tsx` | Router + auth gate (`Router`, `RequireHousehold`) |
+| `src/state/AppProvider.tsx` | Global state, auth resolution, live Dexie queries |
+| `src/domain/types.ts` | All domain types (`Movement`, `Account`, `Card`, `Snapshot`, …) |
+| `src/data/db.ts` | Dexie schema + `resetAppData()` |
+| `src/data/repo.ts` | DB reads/writes (`loadSnapshot`, `createHousehold`, …) |
+| `src/components/ui.tsx` | Shared UI: `Button`, `Field`, `TextInput`, `Sheet`, `Chip`, `Card`, `Amount` |
+| `src/components/MovementSheet.tsx` | New-movement bottom sheet |
+| `src/components/Layout.tsx` | `AppShell` + bottom nav icons |
+| `src/lib/log.ts` | Dev-only logger: `log(tag, msg, data?)` — no-op in prod |
+
+## Routing rules
+
+- `/welcome` — unauthenticated landing (always shown first)
+- `/login` — auth form (back → `/welcome`)
+- `/` — `HomeScreen`: shows `OnboardingScreen` (no household) or `DashboardScreen`
+- `/month`, `/accounts`, `/pockets`, `/categories`, `/more` — require household (`RequireHousehold`)
+- Sign-out: clear meta + `navigate('/welcome', { replace: true })`
+
+## Styling conventions
+
+- Colors via CSS variables: `--teal`, `--danger`, `--ok`, `--gold`, `--bg`, `--bg-elevated`, `--ink`, `--ink-muted`, `--line`
+- **Never use Tailwind opacity modifiers on CSS-variable colors** (e.g. `bg-danger/10` won't work). Use inline `style` with `color-mix(in srgb, var(--danger) 12%, var(--bg-elevated))` instead.
+- `ring-*` is clipped by `overflow-hidden` containers (e.g. Sheet). Use `border-2` instead.
+- `no-scrollbar` class (defined in `index.css`) hides scrollbars while keeping scroll behaviour.
+- Safe area insets: `var(--safe-top)`, `var(--safe-bottom)`.
+
+## Money
+
+- All amounts in integer COP cents stored as numbers.
+- Display with `formatCop()` from `src/domain/money.ts` → `$1'000.000`.
+- Never use `bg-danger/10` or similar opacity modifiers on CSS-var colors.

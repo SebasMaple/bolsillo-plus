@@ -1,0 +1,45 @@
+---
+description: UI component patterns and available primitives for Bolsillo+
+globs: src/**/*.tsx
+alwaysApply: false
+---
+
+# UI components
+
+All primitives live in `src/components/ui.tsx`. Import from there, don't recreate.
+
+## Available components
+
+```tsx
+<Button variant="primary|ghost|danger|gold|ok" disabled={…}>…</Button>
+<Field label="…"><TextInput … /></Field>
+<TextInput type="text|email|password|date" value={…} onChange={…} />
+<Chip active={bool} activeClassName="…" idleClassName="…" onClick={…}>…</Chip>
+<Card className="…">…</Card>
+<Sheet open={bool} title="…" onClose={fn}>…</Sheet>
+<Amount value={number} />          // formats as $1'000.000
+<MoneyInput value={digits} onChange={fn} />
+<Empty title="…" body="…" />
+```
+
+## Select dropdowns
+
+Always wrap `<select>` in a relative container with a custom SVG chevron at `right-4`:
+
+```tsx
+<div className="relative">
+  <select className="… appearance-none pl-4 pr-10" …>…</select>
+  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">
+    <svg …><path d="M6 9l6 6 6-6"/></svg>
+  </span>
+</div>
+```
+
+## Sheet scroll
+
+The `Sheet` content div already has `no-scrollbar sheet-scroll`. The outer wrapper has `overflow-hidden` — don't use `ring-*` inside sheets (gets clipped). Use `border-2` instead.
+
+## Category chips (MovementSheet pattern)
+
+- Unselected: `bg-[var(--bg-elevated)] border-line text-muted`, icon retains category color
+- Selected: `background: color`, `borderColor: color`, `color: #fff` — via inline style

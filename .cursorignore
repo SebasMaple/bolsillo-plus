@@ -1,0 +1,17 @@
+# Build output
+dist/
+.vite/
+
+# Dependencies — never needed in context
+node_modules/
+
+# Test snapshots and generated files
+**/__snapshots__/
+coverage/
+
+# Large files read explicitly when needed
+supabase/migrations/
+src/export/
+
+# Source maps
+**/*.map
