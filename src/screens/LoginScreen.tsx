@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ensureLocalUser } from '../data/repo'
 import { resetAppData } from '../data/db'
@@ -18,7 +18,10 @@ export function LoginScreen() {
   const { t } = useTranslation()
   const { refreshAuth } = useApp()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<AuthTab>('signin')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<AuthTab>(
+    searchParams.get('tab') === 'signup' ? 'signup' : 'signin'
+  )
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showMagic, setShowMagic] = useState(false)
@@ -72,7 +75,7 @@ export function LoginScreen() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col px-5 pb-[calc(32px+var(--safe-bottom))] pt-[calc(16px+var(--safe-top))]">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col px-5 pb-[calc(32px+var(--safe-bottom))] pt-[calc(16px+var(--safe-top))]">
 
       {/* ── Back chevron ─────────────────────────────────── */}
       <button

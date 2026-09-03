@@ -130,7 +130,7 @@ export function Sheet({
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 mx-auto flex max-w-[720px] touch-none flex-col justify-end overscroll-none">
+    <div className="fixed inset-0 z-50 flex touch-none overscroll-none max-lg:flex-col max-lg:justify-end lg:items-center lg:justify-center lg:p-8">
       <button
         type="button"
         className="absolute inset-0 bg-black/40"
@@ -138,20 +138,20 @@ export function Sheet({
         onClick={onClose}
       />
       <div
-        className="relative z-10 flex max-h-[92dvh] w-full min-h-0 touch-auto flex-col overflow-hidden rounded-t-3xl bg-cream shadow-sheet"
+        className="relative z-10 mx-auto flex w-full min-h-0 touch-auto flex-col overflow-hidden bg-cream shadow-sheet max-lg:max-h-[92dvh] max-lg:max-w-[720px] max-lg:rounded-t-3xl lg:max-h-[90vh] lg:max-w-3xl lg:rounded-3xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sheet-title"
       >
-        <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-4">
-          <h2 id="sheet-title" className="text-lg font-semibold">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 pb-3 pt-5 lg:px-6 lg:pt-6">
+          <h2 id="sheet-title" className="text-lg font-semibold lg:text-xl">
             {title}
           </h2>
           <button type="button" className="min-h-touch px-2 text-muted" onClick={onClose}>
             ✕
           </button>
         </div>
-        <div className="sheet-scroll no-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-1 pb-[calc(16px+var(--safe-bottom))]">
+        <div className="sheet-scroll no-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-[calc(16px+var(--safe-bottom))] lg:px-6 lg:pb-6">
           {children}
         </div>
       </div>
@@ -167,17 +167,22 @@ export function MoneyInput({
   value,
   onChange,
   placeholder,
+  autoFocus,
+  className = '',
 }: {
   value: string
   onChange: (digits: string) => void
   placeholder?: string
+  autoFocus?: boolean
+  className?: string
 }) {
   return (
     <input
       inputMode="numeric"
       autoComplete="off"
+      autoFocus={autoFocus}
       placeholder={placeholder}
-      className="min-h-touch w-full rounded-2xl border border-line bg-elevated px-4 font-serif tabular text-ink outline-none"
+      className={`min-h-touch w-full rounded-2xl border border-line bg-elevated px-4 font-serif tabular text-ink outline-none focus:border-teal ${className}`}
       value={value ? formatCop(Number(value)) : ''}
       onChange={(e) => onChange(digitsFromInput(e.target.value))}
     />

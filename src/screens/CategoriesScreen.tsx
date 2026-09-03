@@ -48,7 +48,7 @@ export function CategoriesScreen() {
   }
 
   return (
-    <div className="px-4 pb-8 pt-6">
+    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <ScreenHeader title={t('categories.title')} />
       <div className="flex gap-2">
         <Chip active={kind === 'expense'} onClick={() => setKind('expense')}>

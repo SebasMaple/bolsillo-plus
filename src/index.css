@@ -63,9 +63,18 @@ textarea {
   font: inherit;
 }
 
+/* Mobile / tablet: constrain to phone-width column, centred */
 #root {
   max-width: 720px;
   margin: 0 auto;
+}
+
+/* Desktop (≥1024 px): uncap the root so the sidebar layout can use full width */
+@media (min-width: 1024px) {
+  #root {
+    max-width: none;
+    margin: 0;
+  }
 }
 
 .tabular {

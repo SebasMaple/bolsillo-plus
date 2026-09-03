@@ -36,7 +36,7 @@ export function AccountsScreen() {
   const cards = snapshot.cards.filter((c) => !c.archivedAt)
 
   return (
-    <div className="px-4 pb-8 pt-6">
+    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="font-serif text-3xl">{t('accounts.title')}</h1>
         <div className="flex gap-2">

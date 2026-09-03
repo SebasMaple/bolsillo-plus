@@ -18,7 +18,7 @@ export function PocketsScreen() {
   const pockets = snapshot.pockets.filter((p) => !p.archivedAt)
 
   return (
-    <div className="px-4 pb-8 pt-6">
+    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <ScreenHeader
         title={t('pockets.title')}
         action={<Button onClick={() => setOpen(true)}>{t('pockets.add')}</Button>}

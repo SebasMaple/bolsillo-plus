@@ -14,38 +14,87 @@ export function AppShell({
   const location = useLocation()
   const hideNav = location.pathname.startsWith('/guide') || !snapshot?.household
 
-  return (
-    <div className="flex min-h-[100dvh] flex-col pt-[var(--safe-top)]">
-      {!online || (isCloudEnabled && pending > 0) ? (
-        <div className="bg-gold px-4 py-2 text-center text-sm font-medium text-[#1c2421]">
-          {!online ? t('offline.offline') : t('offline.pending')}
-        </div>
-      ) : null}
-      <div className="flex-1 pb-24">
-        <Outlet />
-      </div>
-      {hideNav ? null : (
-        <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[720px] -translate-x-1/2 border-t border-line bg-cream pb-[var(--safe-bottom)]">
-          <div className="grid grid-cols-5 items-end px-1 py-1.5">
-            <Tab to="/" label={t('nav.home')} icon={<HomeIcon />} />
-            <Tab to="/month" label={t('nav.month')} icon={<MonthIcon />} />
-            <button
-              type="button"
-              onClick={onAdd}
-              className="-mt-8 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-teal text-[var(--bg)] shadow-card"
-              aria-label={t('movement.title')}
-            >
-              <PlusIcon />
-            </button>
-            <Tab to="/accounts" label={t('nav.accounts')} icon={<AccountsIcon />} />
-            <Tab to="/more" label={t('nav.more')} icon={<MoreIcon />} />
-          </div>
-        </nav>
-      )}
+  const banner = (!online || (isCloudEnabled && pending > 0)) ? (
+    <div className="bg-gold px-4 py-2 text-center text-sm font-medium text-[#1c2421]">
+      {!online ? t('offline.offline') : t('offline.pending')}
     </div>
+  ) : null
+
+  return (
+    <>
+      {/* ── Mobile / tablet layout (< 1024 px) ─────────────────────────────── */}
+      <div className="flex min-h-[100dvh] flex-col pt-[var(--safe-top)] lg:hidden">
+        {banner}
+        <div className="flex-1 pb-24">
+          <Outlet />
+        </div>
+        {hideNav ? null : (
+          <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[720px] -translate-x-1/2 border-t border-line bg-cream pb-[var(--safe-bottom)]">
+            <div className="grid grid-cols-5 items-end px-1 py-1.5">
+              <Tab to="/" label={t('nav.home')} icon={<HomeIcon />} />
+              <Tab to="/month" label={t('nav.month')} icon={<MonthIcon />} />
+              <button
+                type="button"
+                onClick={onAdd}
+                className="-mt-8 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-teal text-[var(--bg)] shadow-card"
+                aria-label={t('movement.title')}
+              >
+                <PlusIcon />
+              </button>
+              <Tab to="/accounts" label={t('nav.accounts')} icon={<AccountsIcon />} />
+              <Tab to="/more" label={t('nav.more')} icon={<MoreIcon />} />
+            </div>
+          </nav>
+        )}
+      </div>
+
+      {/* ── Desktop layout (≥ 1024 px) ──────────────────────────────────────── */}
+      <div className="hidden lg:block">
+        {/* Fixed sidebar */}
+        {hideNav ? null : (
+          <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r border-line bg-[var(--bg-elevated)] px-3 py-6">
+            {/* Brand */}
+            <div className="mb-8 px-3">
+              <span className="font-serif text-2xl font-bold text-teal">Bolsillo+</span>
+            </div>
+
+            {/* Nav links */}
+            <nav className="flex flex-col gap-1">
+              <SideTab to="/" label={t('nav.home')} icon={<HomeIcon />} />
+              <SideTab to="/month" label={t('nav.month')} icon={<MonthIcon />} />
+              <SideTab to="/accounts" label={t('nav.accounts')} icon={<AccountsIcon />} />
+              <SideTab to="/pockets" label={t('nav.pockets')} icon={<PocketsIcon />} />
+              <SideTab to="/categories" label={t('nav.categories')} icon={<CategoriesIcon />} />
+              <SideTab to="/more" label={t('nav.more')} icon={<MoreIcon />} />
+            </nav>
+
+            {/* Add button */}
+            <div className="mt-auto">
+              <button
+                type="button"
+                onClick={onAdd}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-teal px-4 py-3 font-semibold text-[var(--bg)] shadow-card transition hover:opacity-90 active:scale-[0.98]"
+              >
+                <PlusIcon />
+                <span>{t('movement.title')}</span>
+              </button>
+            </div>
+          </aside>
+        )}
+
+        {/* Main content — offset by sidebar width so it doesn't hide behind it */}
+        <div className={`flex min-h-screen flex-col ${hideNav ? '' : 'pl-60'}`}>
+          {banner}
+          <main className="flex-1">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </>
   )
 }
 
+/** Bottom tab (mobile) */
 function Tab({
   to,
   label,
@@ -62,6 +111,34 @@ function Tab({
       className={({ isActive }) =>
         `flex min-h-touch flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
           isActive ? 'text-teal' : 'text-muted'
+        }`
+      }
+    >
+      {icon}
+      <span>{label}</span>
+    </NavLink>
+  )
+}
+
+/** Sidebar tab (desktop) */
+function SideTab({
+  to,
+  label,
+  icon,
+}: {
+  to: string
+  label: string
+  icon: ReactNode
+}) {
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) =>
+        `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+          isActive
+            ? 'bg-teal text-[var(--bg)]'
+            : 'text-muted hover:bg-[var(--bg)] hover:text-ink'
         }`
       }
     >
@@ -116,6 +193,24 @@ function AccountsIcon() {
   )
 }
 
+function PocketsIcon() {
+  return (
+    <Svg>
+      <path d="M21 8H3a1 1 0 0 0-1 1v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a1 1 0 0 0-1-1z" />
+      <path d="M16 8V6a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+      <circle cx="12" cy="13" r="2" />
+    </Svg>
+  )
+}
+
+function CategoriesIcon() {
+  return (
+    <Svg>
+      <path d="M3 6h18M3 12h18M3 18h18" />
+    </Svg>
+  )
+}
+
 function MoreIcon() {
   return (
     <Svg>
@@ -128,7 +223,7 @@ function MoreIcon() {
 
 function PlusIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden>
       <path
         d="M12 5v14M5 12h14"
         stroke="currentColor"

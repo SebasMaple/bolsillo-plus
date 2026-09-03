@@ -87,7 +87,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col px-6 pb-[calc(40px+var(--safe-bottom))] pt-[calc(48px+var(--safe-top))]">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col px-6 pb-[calc(40px+var(--safe-bottom))] pt-[calc(48px+var(--safe-top))]">
 
       {/* ── Top bar: step indicator left, X right ────────── */}
       <div className="flex items-center justify-between">

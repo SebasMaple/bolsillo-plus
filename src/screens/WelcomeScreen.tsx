@@ -22,7 +22,7 @@ export function WelcomeScreen() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col px-6 pb-[calc(40px+var(--safe-bottom))] pt-[calc(40px+var(--safe-top))]">
+    <div className="flex min-h-[100dvh] flex-col px-6 pb-[calc(40px+var(--safe-bottom))] pt-[calc(40px+var(--safe-top))] mx-auto w-full max-w-xl">
 
       {/* ── Brand chip ───────────────────────────────────── */}
       <p className="text-xs font-bold tracking-[0.22em] text-teal">BOLSILLO+</p>
@@ -54,20 +54,29 @@ export function WelcomeScreen() {
       <div className="mt-8 grid gap-3">
         {isCloudEnabled ? (
           <>
-            {/* Primary: go to login/signup */}
+            {/* Primary: sign in to existing account */}
             <button
               type="button"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/login?tab=signin')}
               className="w-full rounded-2xl bg-teal py-4 text-base font-semibold text-[var(--bg)] shadow-card active:scale-[0.98] transition-transform"
             >
-              {t('welcome.cta')}
+              {t('auth.signIn')}
             </button>
 
-            {/* Secondary: local mode */}
+            {/* Secondary: create new cloud account */}
+            <button
+              type="button"
+              onClick={() => navigate('/login?tab=signup')}
+              className="w-full rounded-2xl border-2 border-teal py-3.5 text-base font-semibold text-teal active:scale-[0.98] transition-transform"
+            >
+              {t('auth.signUp')}
+            </button>
+
+            {/* Tertiary: local mode */}
             <button
               type="button"
               onClick={() => void useLocally()}
-              className="w-full rounded-2xl border border-line py-3.5 text-sm font-medium text-muted active:scale-[0.98] transition-transform"
+              className="w-full rounded-2xl border border-line py-3 text-sm font-medium text-muted active:scale-[0.98] transition-transform"
             >
               {t('auth.local')}
             </button>

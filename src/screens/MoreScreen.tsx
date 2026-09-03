@@ -54,7 +54,7 @@ export function MoreScreen() {
   }
 
   return (
-    <div className="px-4 pb-8 pt-6">
+    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <h1 className="font-serif text-3xl">{t('nav.more')}</h1>
       <div className="mt-4 grid gap-3">
         <Link to="/pockets" className="block">

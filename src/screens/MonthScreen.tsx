@@ -40,7 +40,7 @@ export function MonthScreen() {
   }).format(new Date(`${month}-02T12:00:00Z`))
 
   return (
-    <div className="px-4 pb-8 pt-6">
+    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <div className="mb-4 flex items-center justify-between">
         <button type="button" className="min-h-touch px-2" onClick={() => setMonth(addMonths(month, -1))}>
           ‹

@@ -7,7 +7,7 @@ import { zonedYmd } from '../domain/periods'
 import type { Category, CategoryKind, Movement, MovementType, Snapshot } from '../domain/types'
 import { validateMovement } from '../domain/validate'
 import { CategoryIcon, IconColorPickers } from './CategoryIcon'
-import { Button, Field, Sheet, TextInput } from './ui'
+import { Button, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { Keypad } from './Keypad'
 
 // ── Type metadata ────────────────────────────────────────────────────────────
@@ -131,159 +131,192 @@ export function MovementSheet({
 
   const cfg = TYPE_CONFIG[type]
 
+  const typeSelector = (
+    <div className="mb-4 grid grid-cols-4 gap-2">
+      {(Object.entries(TYPE_CONFIG) as [MovementType, typeof cfg][]).map(([key, c]) => {
+        const active = type === key
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => { setType(key); setCategoryId(null); setAddingCategory(false) }}
+            className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-3 text-xs font-semibold transition-all ${
+              active
+                ? `${c.textClass} ${c.borderClass}`
+                : 'border-transparent bg-[var(--bg-elevated)] text-muted'
+            }`}
+            style={active ? { backgroundColor: `color-mix(in srgb, var(${c.cssVar}) 12%, var(--bg-elevated))` } : undefined}
+          >
+            <span className={`text-lg leading-none ${active ? c.textClass : 'text-muted'}`}>{c.emoji}</span>
+            {t(c.label)}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  const categorySection = (type === 'expense' || type === 'income') ? (
+    <div className="mt-5 lg:mt-0">
+      <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+        {t('movement.category')}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {categories.map((category) => (
+          <CategoryChip
+            key={category.id}
+            category={category}
+            active={categoryId === category.id}
+            onClick={() => { setCategoryId(category.id); setAddingCategory(false) }}
+          />
+        ))}
+        <button
+          type="button"
+          onClick={() => setAddingCategory((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+            addingCategory
+              ? 'bg-teal text-[var(--bg)]'
+              : 'border border-dashed border-line bg-transparent text-muted hover:border-teal hover:text-teal'
+          }`}
+        >
+          <span className="text-base leading-none">{addingCategory ? '×' : '+'}</span>
+          {t('movement.addCategory')}
+        </button>
+      </div>
+
+      {addingCategory ? (
+        <AddCategoryForm
+          householdId={snapshot.household!.id}
+          kind={type}
+          onCreated={(id) => { setCategoryId(id); setAddingCategory(false) }}
+        />
+      ) : null}
+    </div>
+  ) : null
+
+  const contextFields = type === 'transfer' ? (
+    <div className="mt-4 grid gap-3 lg:mt-0">
+      <Field label={t('movement.from')}>
+        <Select value={accountId ?? ''} onChange={setAccountId}
+          options={accounts.map((a) => ({ id: a.id, name: a.name }))} />
+      </Field>
+      <Field label={t('movement.to')}>
+        <Select value={toAccountId ?? ''} onChange={setToAccountId}
+          options={accounts.map((a) => ({ id: a.id, name: a.name }))} />
+      </Field>
+    </div>
+  ) : type === 'pocket_allocate' ? (
+    <div className="mt-4 grid gap-3 lg:mt-0">
+      <div className="grid grid-cols-2 gap-2">
+        {(['in', 'out'] as const).map((dir) => (
+          <button
+            key={dir}
+            type="button"
+            onClick={() => setAllocateDirection(dir)}
+            className={`rounded-2xl border-2 py-3 text-sm font-semibold transition-all ${
+              allocateDirection === dir
+                ? 'border-[var(--gold)] text-[var(--gold)]'
+                : 'border-transparent bg-[var(--bg-elevated)] text-muted'
+            }`}
+            style={
+              allocateDirection === dir
+                ? { backgroundColor: 'color-mix(in srgb, var(--gold) 12%, var(--bg-elevated))' }
+                : undefined
+            }
+          >
+            {dir === 'in' ? `↓ ${t('movement.allocateIn')}` : `↑ ${t('movement.allocateOut')}`}
+          </button>
+        ))}
+      </div>
+      <Field label={t('movement.pocketLabel')}>
+        <Select value={pocketId ?? ''} onChange={setPocketId}
+          options={pockets.map((p) => ({ id: p.id, name: p.name }))} />
+      </Field>
+    </div>
+  ) : (
+    <div className="mt-4 grid gap-3 lg:mt-0">
+      <Field label={t('movement.account')}>
+        <Select value={accountId ?? ''} onChange={setAccountId}
+          options={accounts.map((a) => ({ id: a.id, name: a.name }))} />
+      </Field>
+      <Field label={t('movement.card')}>
+        <Select value={cardId ?? ''} onChange={setCardId}
+          allowEmpty={t('movement.noCard')}
+          options={cards.map((c) => ({
+            id: c.id,
+            name: c.lastFour ? `${c.name} · ${c.lastFour}` : c.name,
+          }))} />
+      </Field>
+      <Field label={t('movement.pocketLabel')}>
+        <Select value={pocketId ?? ''} onChange={setPocketId}
+          allowEmpty={t('movement.noPocket')}
+          options={pockets.map((p) => ({ id: p.id, name: p.name }))} />
+      </Field>
+    </div>
+  )
+
+  const metaFields = (
+    <div className="mt-4 grid gap-3">
+      <Field label={t('movement.date')}>
+        <TextInput type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} />
+      </Field>
+      <Field label={t('movement.description')}>
+        <TextInput
+          value={description}
+          maxLength={200}
+          placeholder={t('movement.descriptionHint')}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </Field>
+    </div>
+  )
+
   return (
     <Sheet open={open} title={t('movement.title')} onClose={onClose}>
-
-      {/* ── Type selector: 4 pill cards ─────────────────── */}
-      <div className="mb-4 grid grid-cols-4 gap-2">
-        {(Object.entries(TYPE_CONFIG) as [MovementType, typeof cfg][]).map(([key, c]) => {
-          const active = type === key
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => { setType(key); setCategoryId(null); setAddingCategory(false) }}
-              className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-3 text-xs font-semibold transition-all ${
-                active
-                  ? `${c.textClass} ${c.borderClass}`
-                  : 'border-transparent bg-[var(--bg-elevated)] text-muted'
-              }`}
-              style={active ? { backgroundColor: `color-mix(in srgb, var(${c.cssVar}) 12%, var(--bg-elevated))` } : undefined}
-            >
-              <span className={`text-lg leading-none ${active ? c.textClass : 'text-muted'}`}>{c.emoji}</span>
-              {t(c.label)}
-            </button>
-          )
-        })}
+      {/* Mobile: stacked layout */}
+      <div className="lg:hidden">
+        {typeSelector}
+        <Keypad digits={digits} onChange={setDigits} />
+        {categorySection}
+        {contextFields}
+        {metaFields}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        <Button
+          className="mt-5 w-full"
+          variant={cfg.saveVariant}
+          disabled={!canSave}
+          onClick={() => void save()}
+        >
+          {t('movement.save')}
+        </Button>
       </div>
 
-      {/* ── Amount keypad ────────────────────────────────── */}
-      <Keypad digits={digits} onChange={setDigits} />
-
-      {/* ── Category row ─────────────────────────────────── */}
-      {(type === 'expense' || type === 'income') ? (
-        <div className="mt-5">
-          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
-            {t('movement.category')}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <CategoryChip
-                key={category.id}
-                category={category}
-                active={categoryId === category.id}
-                onClick={() => { setCategoryId(category.id); setAddingCategory(false) }}
-              />
-            ))}
-            {/* Add category toggle */}
-            <button
-              type="button"
-              onClick={() => setAddingCategory((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-                addingCategory
-                  ? 'bg-teal text-[var(--bg)]'
-                  : 'border border-dashed border-line bg-transparent text-muted hover:border-teal hover:text-teal'
-              }`}
-            >
-              <span className="text-base leading-none">{addingCategory ? '×' : '+'}</span>
-              {t('movement.addCategory')}
-            </button>
-          </div>
-
-          {addingCategory ? (
-            <AddCategoryForm
-              householdId={snapshot.household!.id}
-              kind={type}
-              onCreated={(id) => { setCategoryId(id); setAddingCategory(false) }}
+      {/* Desktop: keyboard amount entry + tabbable fields */}
+      <div className="hidden lg:block">
+        {typeSelector}
+        <div className="mt-2">
+          <Field label={t('movement.amount')}>
+            <MoneyInput
+              autoFocus
+              value={digits}
+              onChange={setDigits}
+              placeholder="$0"
+              className="py-4 text-center text-4xl"
             />
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* ── Context fields ───────────────────────────────── */}
-      {type === 'transfer' ? (
-        <div className="mt-4 grid gap-3">
-          <Field label={t('movement.from')}>
-            <Select value={accountId ?? ''} onChange={setAccountId}
-              options={accounts.map((a) => ({ id: a.id, name: a.name }))} />
-          </Field>
-          <Field label={t('movement.to')}>
-            <Select value={toAccountId ?? ''} onChange={setToAccountId}
-              options={accounts.map((a) => ({ id: a.id, name: a.name }))} />
           </Field>
         </div>
-      ) : type === 'pocket_allocate' ? (
-        <div className="mt-4 grid gap-3">
-          {/* In / Out direction */}
-          <div className="grid grid-cols-2 gap-2">
-            {(['in', 'out'] as const).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                onClick={() => setAllocateDirection(dir)}
-                className={`rounded-2xl border-2 py-3 text-sm font-semibold transition-all ${
-                  allocateDirection === dir
-                    ? 'border-[var(--gold)] bg-gold/10 text-[var(--gold)]'
-                    : 'border-transparent bg-[var(--bg-elevated)] text-muted'
-                }`}
-              >
-                {dir === 'in' ? `↓ ${t('movement.allocateIn')}` : `↑ ${t('movement.allocateOut')}`}
-              </button>
-            ))}
-          </div>
-          <Field label={t('movement.pocketLabel')}>
-            <Select value={pocketId ?? ''} onChange={setPocketId}
-              options={pockets.map((p) => ({ id: p.id, name: p.name }))} />
-          </Field>
-        </div>
-      ) : (
-        <div className="mt-4 grid gap-3">
-          <Field label={t('movement.account')}>
-            <Select value={accountId ?? ''} onChange={setAccountId}
-              options={accounts.map((a) => ({ id: a.id, name: a.name }))} />
-          </Field>
-          <Field label={t('movement.card')}>
-            <Select value={cardId ?? ''} onChange={setCardId}
-              allowEmpty={t('movement.noCard')}
-              options={cards.map((c) => ({
-                id: c.id,
-                name: c.lastFour ? `${c.name} · ${c.lastFour}` : c.name,
-              }))} />
-          </Field>
-          <Field label={t('movement.pocketLabel')}>
-            <Select value={pocketId ?? ''} onChange={setPocketId}
-              allowEmpty={t('movement.noPocket')}
-              options={pockets.map((p) => ({ id: p.id, name: p.name }))} />
-          </Field>
-        </div>
-      )}
-
-      {/* ── Date + description ───────────────────────────── */}
-      <div className="mt-4 grid gap-3">
-        <Field label={t('movement.date')}>
-          <TextInput type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} />
-        </Field>
-        <Field label={t('movement.description')}>
-          <TextInput
-            value={description}
-            maxLength={200}
-            placeholder={t('movement.descriptionHint')}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </Field>
+        {categorySection}
+        {contextFields}
+        {metaFields}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        <Button
+          className="mt-5 w-full"
+          variant={cfg.saveVariant}
+          disabled={!canSave}
+          onClick={() => void save()}
+        >
+          {t('movement.save')}
+        </Button>
       </div>
-
-      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-
-      {/* ── Save ─────────────────────────────────────────── */}
-      <Button
-        className="mt-5 w-full"
-        variant={cfg.saveVariant}
-        disabled={!canSave}
-        onClick={() => void save()}
-      >
-        {t('movement.save')}
-      </Button>
     </Sheet>
   )
 }

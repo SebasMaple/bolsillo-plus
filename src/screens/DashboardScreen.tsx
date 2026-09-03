@@ -63,7 +63,7 @@ export function DashboardScreen() {
   if (!snapshot?.household) return null
 
   return (
-    <div className="px-4 pb-8 pt-6">
+    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <p className="text-sm text-muted">
         {t(greetingKey(), { name: me?.displayName ?? '—' })}
       </p>
@@ -115,7 +115,7 @@ export function DashboardScreen() {
               {t('dashboard.seeAll')}
             </Link>
           </div>
-          <div className="grid gap-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {liveCards.map((card) => {
               const usage = cardUsageForMonth(card, snapshot.movements, today)
               const debt =
@@ -167,11 +167,11 @@ export function DashboardScreen() {
               {t('dashboard.seeAll')}
             </Link>
           </div>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar lg:grid lg:grid-cols-3 lg:overflow-visible">
             {livePockets.map((pocket) => (
               <div
                 key={pocket.id}
-                className="min-w-[160px] shrink-0 rounded-3xl bg-elevated p-4"
+                className="min-w-[160px] shrink-0 rounded-3xl bg-elevated p-4 lg:min-w-0"
                 style={{ boxShadow: `inset 0 0 0 2px ${pocket.color}` }}
               >
                 <p className="text-sm font-semibold">{pocket.name}</p>
