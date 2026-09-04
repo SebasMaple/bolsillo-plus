@@ -133,6 +133,55 @@ const BANK_LABEL: Record<BankId, string> = {
 
 const DARK_TEXT: BankId[] = ['bancolombia', 'lulo', 'pichincha', 'falabella', 'valoresb']
 
+export function bankAccent(bank: string): { bg: string; darkText: boolean } {
+  const id = bankIdFromName(bank)
+  return { bg: BANK_BG[id], darkText: DARK_TEXT.includes(id) }
+}
+
+/**
+ * Gradient stops for plastic card faces — brand tint into a cool dark base.
+ */
+export function cardFaceGradient(bank: string): {
+  start: string
+  mid: string
+  end: string
+  midStop: string
+  endStop: string
+  veil: string
+} {
+  const bg = BANK_BG[bankIdFromName(bank)]
+  return {
+    start: `color-mix(in srgb, ${bg} 92%, #1a1a1a)`,
+    mid: `color-mix(in srgb, ${bg} 45%, #0c1210)`,
+    end: '#0a0f0e',
+    midStop: '46%',
+    endStop: '100%',
+    veil: 'linear-gradient(180deg, transparent 42%, rgba(0,0,0,0.35) 78%, rgba(0,0,0,0.55) 100%)',
+  }
+}
+
+export function CashMark({ size = 28 }: { size?: number }) {
+  return (
+    <Badge size={size} background="color-mix(in srgb, var(--ok) 22%, var(--bg-elevated))">
+      <svg
+        viewBox="0 0 24 24"
+        width={size * 0.62}
+        height={size * 0.62}
+        fill="none"
+        stroke="var(--ok)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <rect x="2.5" y="6" width="19" height="12" rx="2" />
+        <circle cx="12" cy="12" r="2.4" />
+        <path d="M6 12h0.01M18 12h0.01" />
+      </svg>
+    </Badge>
+  )
+}
+
 export function BankMark({ bank, size = 28 }: { bank: string; size?: number }) {
   const id = bankIdFromName(bank)
   if (id === 'davivienda' || id === 'daviplata') {

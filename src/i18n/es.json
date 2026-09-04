@@ -183,7 +183,11 @@
       "progress": "Vamos bien",
       "none": ""
     },
-    "available": "Disponible"
+    "available": "Disponible",
+    "usedPct": "{{pct}}% usado",
+    "cardsView": "Vista de tarjetas",
+    "viewPlastic": "Como tarjetas",
+    "viewList": "Lista compacta"
   },
   "pockets": {
     "title": "Bolsillos",

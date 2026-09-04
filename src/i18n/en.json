@@ -183,7 +183,11 @@
       "progress": "On track",
       "none": ""
     },
-    "available": "Available"
+    "available": "Available",
+    "usedPct": "{{pct}}% used",
+    "cardsView": "Card layout",
+    "viewPlastic": "Card faces",
+    "viewList": "Compact list"
   },
   "pockets": {
     "title": "Pockets",

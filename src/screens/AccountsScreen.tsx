@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BankPicker } from '../components/BankPicker'
-import { BankMark, CardBrandMark } from '../components/BrandMark'
-import { TrophyIcon } from '../components/TrophyIcon'
+import { BankMark, CardBrandMark, CashMark } from '../components/BrandMark'
+import { CardFace, CardListRow, CardsViewToggle } from '../components/CardFace'
 import { Amount, Button, Card, Chip, Field, MoneyInput, Sheet, TextInput } from '../components/ui'
 import { saveAccount, saveCard } from '../data/repo'
 import { CARD_BRANDS, COLOMBIAN_BANKS } from '../domain/banks'
@@ -13,6 +13,7 @@ import { formatLastFour, parseDigits } from '../domain/money'
 import { zonedYmd } from '../domain/periods'
 import type { Account, AccountType, Card as CardEntity, CardBrand, CardKind } from '../domain/types'
 import { ACCOUNT_TYPES } from '../domain/types'
+import { useCardsView } from '../lib/cardsView'
 import { useApp } from '../state/AppProvider'
 
 const SELECT =
@@ -31,6 +32,7 @@ export function AccountsScreen() {
   const { snapshot } = useApp()
   const [editingAccount, setEditingAccount] = useState<Account | null | 'new'>(null)
   const [editingCard, setEditingCard] = useState<CardEntity | null | 'new'>(null)
+  const [cardsView, setCardsView] = useCardsView()
   const today = zonedYmd()
 
   if (!snapshot?.household) return null
@@ -64,7 +66,11 @@ export function AccountsScreen() {
               >
                 <Card className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    {account.bank ? <BankMark bank={account.bank} /> : null}
+                    {account.type === 'cash' || !account.bank ? (
+                      <CashMark />
+                    ) : (
+                      <BankMark bank={account.bank} />
+                    )}
                     <div className="min-w-0">
                       <p className="font-semibold">{account.name}</p>
                       <p className="text-sm text-muted">
@@ -92,6 +98,11 @@ export function AccountsScreen() {
           title={t('accounts.sectionCards')}
           addLabel={t('accounts.addCard')}
           onAdd={() => setEditingCard('new')}
+          leading={
+            cards.length > 0 ? (
+              <CardsViewToggle view={cardsView} onChange={setCardsView} />
+            ) : null
+          }
         />
         {cards.length === 0 ? (
           <SectionEmpty
@@ -99,6 +110,37 @@ export function AccountsScreen() {
             actionLabel={t('accounts.addCard')}
             onAction={() => setEditingCard('new')}
           />
+        ) : cardsView === 'plastic' ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {cards.map((card) => {
+              const usage = cardUsageForMonth(card, snapshot.movements, today)
+              const debt = card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+              const available =
+                card.kind === 'credit' && card.creditLimit != null
+                  ? card.creditLimit - (debt ?? 0)
+                  : null
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  className="w-full text-left transition active:scale-[0.99]"
+                  onClick={() => setEditingCard(card)}
+                >
+                  <CardFace
+                    name={card.name}
+                    bank={card.bank}
+                    brand={card.brand}
+                    kind={card.kind}
+                    lastFour={card.lastFour}
+                    debt={debt}
+                    available={available}
+                    creditLimit={card.creditLimit}
+                    usage={usage}
+                  />
+                </button>
+              )
+            })}
+          </div>
         ) : (
           <div className="grid gap-2">
             {cards.map((card) => {
@@ -112,62 +154,19 @@ export function AccountsScreen() {
                 <button
                   key={card.id}
                   type="button"
-                  className="text-left"
+                  className="w-full text-left"
                   onClick={() => setEditingCard(card)}
                 >
-                  <Card>
-                    <div className="flex justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex shrink-0 items-center gap-1">
-                          <BankMark bank={card.bank} />
-                          {card.kind === 'credit' ? <CardBrandMark brand={card.brand} /> : null}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 font-semibold">
-                            <span className="truncate">{card.name}</span>
-                            {usage.status === 'ok' ? (
-                              <span
-                                className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                                style={{
-                                  color: 'var(--ok)',
-                                  background: 'color-mix(in srgb, var(--ok) 14%, var(--bg-elevated))',
-                                }}
-                                title={t('accounts.status.ok')}
-                              >
-                                <TrophyIcon size={11} />
-                                {t('accounts.status.ok')}
-                              </span>
-                            ) : null}
-                          </p>
-                          <p className="text-sm text-muted">
-                            {card.bank}
-                            {formatLastFour(card.lastFour)
-                              ? ` · ${formatLastFour(card.lastFour)}`
-                              : ''}
-                            {' · '}
-                            {t(card.kind === 'credit' ? 'accounts.credit' : 'accounts.debit')}
-                          </p>
-                        </div>
-                      </div>
-                      {debt != null ? <Amount value={debt} className="shrink-0 text-xl" /> : null}
-                    </div>
-                    {available != null ? (
-                      <p className="mt-1 text-sm text-muted">
-                        {t('accounts.available')}: <Amount value={available} />
-                      </p>
-                    ) : null}
-                    {usage.required > 0 ? (
-                      <UsageBar uses={usage.uses} required={usage.required} status={usage.status} />
-                    ) : (
-                      <p className="mt-2 text-sm text-muted">{t('accounts.usageNone')}</p>
-                    )}
-                    {usage.required > 0 ? (
-                      <p className="mt-1 text-sm font-medium">
-                        {t(`accounts.status.${usage.status}`)} ·{' '}
-                        {t('accounts.usage', { uses: usage.uses, required: usage.required })}
-                      </p>
-                    ) : null}
-                  </Card>
+                  <CardListRow
+                    name={card.name}
+                    bank={card.bank}
+                    brand={card.brand}
+                    kind={card.kind}
+                    lastFour={card.lastFour}
+                    debt={debt}
+                    available={available}
+                    usage={usage}
+                  />
                 </button>
               )
             })}
@@ -192,34 +191,39 @@ export function AccountsScreen() {
   )
 }
 
-// Section title with a contextual add control next to it.
+// Section title with optional leading controls + add button.
 function SectionHeading({
   title,
   addLabel,
   onAdd,
+  leading,
 }: {
   title: string
   addLabel: string
   onAdd: () => void
+  leading?: ReactNode
 }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="font-semibold">{title}</h2>
-      <button
-        type="button"
-        onClick={onAdd}
-        aria-label={addLabel}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-teal transition active:scale-[0.96]"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden>
-          <path
-            d="M12 5v14M5 12h14"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
+      <h2 className="min-w-0 font-semibold">{title}</h2>
+      <div className="flex shrink-0 items-center gap-2">
+        {leading}
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label={addLabel}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-teal transition active:scale-[0.96]"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden>
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
   )
 }
@@ -246,26 +250,6 @@ function SectionEmpty({
       <Button className="mt-4" onClick={onAction}>
         {actionLabel}
       </Button>
-    </div>
-  )
-}
-
-// Visual helper for credit-card usage progress against the monthly requirement.
-function UsageBar({
-  uses,
-  required,
-  status,
-}: {
-  uses: number
-  required: number
-  status: string
-}) {
-  const width = Math.min(100, Math.round((uses / Math.max(required, 1)) * 100))
-  const color =
-    status === 'ok' ? 'var(--ok)' : status === 'risk' || status === 'missed' ? 'var(--danger)' : 'var(--gold)'
-  return (
-    <div className="mt-3 h-2 overflow-hidden rounded-full bg-teal-soft">
-      <div className="h-full rounded-full" style={{ width: `${width}%`, background: color }} />
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMovementSheet } from '../state/movementSheet'
 import { Amount, Card, Empty } from '../components/ui'
-import { BankMark, CardBrandMark } from '../components/BrandMark'
+import { CardListRow } from '../components/CardFace'
 import { MovementRow } from '../components/MovementRow'
 import {
   creditCardBalance,
@@ -15,7 +15,6 @@ import {
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { casualNameOf } from '../domain/memberName'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
-import { formatLastFour } from '../domain/money'
 import { useApp } from '../state/AppProvider'
 
 // Picks a friendlier greeting based on the current local time.
@@ -111,44 +110,28 @@ export function DashboardScreen() {
               {t('dashboard.seeAll')}
             </Link>
           </div>
-          <div className="grid gap-2 lg:grid-cols-2">
+          <div className="grid gap-2">
             {liveCards.map((card) => {
               const usage = cardUsageForMonth(card, snapshot.movements, today)
               const debt =
                 card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+              const available =
+                card.kind === 'credit' && card.creditLimit != null
+                  ? card.creditLimit - (debt ?? 0)
+                  : null
               return (
-                <Card key={card.id}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex shrink-0 items-center gap-1">
-                        <BankMark bank={card.bank} />
-                        {card.kind === 'credit' ? <CardBrandMark brand={card.brand} /> : null}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-semibold">{card.name}</p>
-                        <p className="text-sm text-muted">
-                          {card.bank}
-                          {formatLastFour(card.lastFour) ? ` · ${formatLastFour(card.lastFour)}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                    {debt != null ? <Amount value={debt} className="shrink-0 text-lg" /> : null}
-                  </div>
-                  {usage.required > 0 ? (
-                    <p
-                      className={`mt-2 text-sm font-medium ${
-                        usage.status === 'ok'
-                          ? 'text-ok'
-                          : usage.status === 'risk' || usage.status === 'missed'
-                            ? 'text-danger'
-                            : 'text-warn'
-                      }`}
-                    >
-                      {t(`accounts.status.${usage.status}`)} ·{' '}
-                      {t('accounts.usage', { uses: usage.uses, required: usage.required })}
-                    </p>
-                  ) : null}
-                </Card>
+                <Link key={card.id} to="/accounts" className="block">
+                  <CardListRow
+                    name={card.name}
+                    bank={card.bank}
+                    brand={card.brand}
+                    kind={card.kind}
+                    lastFour={card.lastFour}
+                    debt={debt}
+                    available={available}
+                    usage={usage}
+                  />
+                </Link>
               )
             })}
           </div>

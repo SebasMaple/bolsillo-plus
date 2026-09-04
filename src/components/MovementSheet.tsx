@@ -18,7 +18,7 @@ import type {
   Snapshot,
 } from '../domain/types'
 import { validateMovement } from '../domain/validate'
-import { BankMark, CardBrandMark } from './BrandMark'
+import { BankMark, CardBrandMark, CashMark } from './BrandMark'
 import { CategoryIcon, IconColorPickers } from './CategoryIcon'
 import { Button, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { Keypad } from './Keypad'
@@ -586,12 +586,7 @@ function AccountOptions({
             {account.bank ? (
               <BankMark bank={account.bank} size={28} />
             ) : (
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg)] text-xs text-muted"
-                aria-hidden
-              >
-                $
-              </span>
+              <CashMark size={28} />
             )}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{account.name}</span>
