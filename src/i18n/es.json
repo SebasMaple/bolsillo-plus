@@ -70,6 +70,7 @@
     "greetingAfternoon": "Buenas tardes, {{name}}",
     "greetingEvening": "Buenas noches, {{name}}",
     "netWorth": "Patrimonio",
+    "netWorthHint": "Toca para ver detalle",
     "assets": "Lo que tienen",
     "debts": "Lo que deben",
     "monthSpend": "Gastos de este mes",
@@ -82,6 +83,17 @@
     "seeAll": "Ver todo",
     "empty": "Aún no hay movimientos.",
     "emptyHint": "Toca el + abajo para registrar el primero."
+  },
+  "netWorth": {
+    "title": "Patrimonio",
+    "formula": "Lo que tienen menos lo que deben",
+    "assetsSection": "Activos",
+    "debtsSection": "Deudas",
+    "noAssets": "Aún no hay activos",
+    "noAssetsHint": "Agrega una cuenta corriente, ahorros, efectivo o inversión.",
+    "noDebts": "Sin deudas",
+    "noDebtsHint": "Aquí aparecen préstamos y saldos de tarjetas de crédito.",
+    "archived": "Archivada"
   },
   "categories": {
     "title": "Categorías",
@@ -240,6 +252,10 @@
     "chartYear": "Año en vista",
     "cumulativeSpend": "día a día",
     "byCategory": "Por categoría",
+    "catBars": "Barras",
+    "catPie": "Torta",
+    "catMoney": "$",
+    "catPercent": "%",
     "movements": "Movimientos",
     "movementCount_one": "{{count}} movimiento",
     "movementCount_other": "{{count}} movimientos",

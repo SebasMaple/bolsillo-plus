@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMovementSheet } from '../state/movementSheet'
+import { CategoryBreakdown } from '../components/CategoryBreakdown'
 import { MonthChart, type DayDetail, type DayPoint } from '../components/MonthChart'
 import { MovementRow } from '../components/MovementRow'
 import { Amount, Button, Card, Chip, Empty, Field, Sheet } from '../components/ui'
-import { formatCop } from '../domain/money'
 import { movementTitle } from '../domain/movementLabel'
 import {
   activeFilterCount,
@@ -105,7 +105,7 @@ export function MonthScreen() {
     const categories = categorySpendBreakdown(
       liveCurrent,
       snapshot.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })),
-    ).slice(0, 5)
+    )
 
     const dayDetails: Record<number, DayDetail> = {}
     for (const m of liveCurrent) {
@@ -167,8 +167,6 @@ export function MonthScreen() {
   const spendDelta = percentDelta(analytics.spend, analytics.baseSpend)
   const incomeDelta = percentDelta(analytics.income, analytics.baseIncome)
   const filterN = activeFilterCount(filters)
-  const catMax = analytics.categories[0]?.amount ?? 0
-
   const dayGroups = useMemo(() => {
     const map = new Map<string, Movement[]>()
     for (const m of rows) {
@@ -291,39 +289,16 @@ export function MonthScreen() {
       {/* Category breakdown */}
       {analytics.categories.length > 0 ? (
         <Card className="mb-3">
-          <h2 className="mb-3 font-semibold">{t('month.byCategory')}</h2>
-          <div className="grid gap-2.5">
-            {analytics.categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className="w-full text-left"
-                onClick={() =>
-                  setFilters((f) => ({
-                    ...f,
-                    categoryId: f.categoryId === cat.id ? '' : cat.id,
-                  }))
-                }
-              >
-                <div className="mb-1 flex items-center justify-between gap-2 text-sm">
-                  <span className="min-w-0 truncate font-medium">{cat.name}</span>
-                  <span className="shrink-0 font-serif tabular text-muted">{formatCop(cat.amount)}</span>
-                </div>
-                <div
-                  className="h-1.5 overflow-hidden rounded-full"
-                  style={{ background: 'color-mix(in srgb, var(--line) 70%, transparent)' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-[width] duration-300"
-                    style={{
-                      width: `${catMax ? Math.max(4, (cat.amount / catMax) * 100) : 0}%`,
-                      background: cat.color,
-                    }}
-                  />
-                </div>
-              </button>
-            ))}
-          </div>
+          <CategoryBreakdown
+            categories={analytics.categories}
+            selectedId={filters.categoryId || undefined}
+            onSelect={(id) =>
+              setFilters((f) => ({
+                ...f,
+                categoryId: f.categoryId === id ? '' : id,
+              }))
+            }
+          />
         </Card>
       ) : null}
 

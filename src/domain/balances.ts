@@ -67,6 +67,63 @@ export function netWorth(accounts: Account[], cards: Card[], movements: Movement
   return { assets, debts, net: assets - debts }
 }
 
+export type NetWorthItem = {
+  id: string
+  name: string
+  kind: 'account' | 'card'
+  /** Account type, or 'credit' for credit cards. */
+  subtype: string
+  amount: number
+  archived: boolean
+}
+
+/** Line-item breakdown behind household net worth (assets vs debts). */
+export function netWorthBreakdown(
+  accounts: Account[],
+  cards: Card[],
+  movements: Movement[],
+): {
+  assets: NetWorthItem[]
+  debts: NetWorthItem[]
+  totals: { assets: number; debts: number; net: number }
+} {
+  const assetItems: NetWorthItem[] = []
+  const debtItems: NetWorthItem[] = []
+
+  for (const account of accounts) {
+    const amount = accountBalance(account, movements, cards)
+    const item: NetWorthItem = {
+      id: account.id,
+      name: account.name,
+      kind: 'account',
+      subtype: account.type,
+      amount,
+      archived: !!account.archivedAt,
+    }
+    if (ASSET_TYPES.includes(account.type)) assetItems.push(item)
+    else debtItems.push(item)
+  }
+
+  for (const card of cards) {
+    if (card.kind !== 'credit') continue
+    debtItems.push({
+      id: card.id,
+      name: card.name,
+      kind: 'card',
+      subtype: 'credit',
+      amount: creditCardBalance(card, movements),
+      archived: !!card.archivedAt,
+    })
+  }
+
+  const byAmountDesc = (a: NetWorthItem, b: NetWorthItem) => b.amount - a.amount
+  assetItems.sort(byAmountDesc)
+  debtItems.sort(byAmountDesc)
+
+  const totals = netWorth(accounts, cards, movements)
+  return { assets: assetItems, debts: debtItems, totals }
+}
+
 export function monthSpend(movements: Movement[], yearMonth: string): number {
   return movements.reduce((sum, movement) => {
     if (!isLive(movement)) return sum

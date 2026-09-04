@@ -11,6 +11,7 @@ import { GuideScreen } from './screens/GuideScreen'
 import { LoginScreen } from './screens/LoginScreen'
 import { MonthScreen } from './screens/MonthScreen'
 import { MoreScreen } from './screens/MoreScreen'
+import { NetWorthScreen } from './screens/NetWorthScreen'
 import { PocketsScreen } from './screens/PocketsScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { AppProvider, useApp } from './state/AppProvider'
@@ -104,6 +105,7 @@ function AuthenticatedRoutes({ hasHousehold }: { hasHousehold: boolean }) {
           }
         }} />}>
           <Route path="/"           element={<HomeScreen />} />
+          <Route path="/net-worth"  element={<RequireHousehold><NetWorthScreen /></RequireHousehold>} />
           <Route path="/month"      element={<RequireHousehold><MonthScreen /></RequireHousehold>} />
           <Route path="/accounts"   element={<RequireHousehold><AccountsScreen /></RequireHousehold>} />
           <Route path="/accounts/:accountId" element={<RequireHousehold><AccountDetailScreen /></RequireHousehold>} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountBalance, creditCardBalance, netWorth, pocketBalance } from './balances'
+import { accountBalance, creditCardBalance, netWorth, netWorthBreakdown, pocketBalance } from './balances'
 import { cardUsageForMonth } from './cardUsage'
 import { formatCop } from './money'
 import { validateMovement } from './validate'
@@ -125,6 +125,20 @@ describe('balances', () => {
     expect(assets).toBe(1_000_000)
     expect(debts).toBe(200_000 + 100_000)
     expect(net).toBe(700_000)
+  })
+
+  it('breaks net worth into asset and debt line items', () => {
+    const movements = [
+      movement({ id: '1', type: 'expense', amount: 20_000, cardId: 'visa' }),
+    ]
+    const { assets, debts, totals } = netWorthBreakdown([checking, loan], [visa], movements)
+    expect(totals.net).toBe(700_000)
+    expect(assets).toEqual([
+      expect.objectContaining({ id: 'chk', kind: 'account', amount: 1_000_000 }),
+    ])
+    expect(debts.map((d) => d.id).sort()).toEqual(['loan', 'visa'])
+    expect(debts.find((d) => d.id === 'visa')?.amount).toBe(100_000)
+    expect(debts.find((d) => d.id === 'loan')?.amount).toBe(200_000)
   })
 
   it('tracks pocket envelopes independently of accounts', () => {

@@ -70,6 +70,7 @@
     "greetingAfternoon": "Good afternoon, {{name}}",
     "greetingEvening": "Good evening, {{name}}",
     "netWorth": "Net worth",
+    "netWorthHint": "Tap for details",
     "assets": "What you have",
     "debts": "What you owe",
     "monthSpend": "Spending this month",
@@ -82,6 +83,17 @@
     "seeAll": "See all",
     "empty": "No movements yet.",
     "emptyHint": "Tap + below to log the first one."
+  },
+  "netWorth": {
+    "title": "Net worth",
+    "formula": "What you have minus what you owe",
+    "assetsSection": "Assets",
+    "debtsSection": "Debts",
+    "noAssets": "No assets yet",
+    "noAssetsHint": "Add a checking, savings, cash, or investment account.",
+    "noDebts": "No debts",
+    "noDebtsHint": "Loans and credit card balances show up here.",
+    "archived": "Archived"
   },
   "categories": {
     "title": "Categories",
@@ -240,6 +252,10 @@
     "chartYear": "Year at a glance",
     "cumulativeSpend": "day by day",
     "byCategory": "By category",
+    "catBars": "Bars",
+    "catPie": "Pie",
+    "catMoney": "$",
+    "catPercent": "%",
     "movements": "Movements",
     "movementCount_one": "{{count}} movement",
     "movementCount_other": "{{count}} movements",

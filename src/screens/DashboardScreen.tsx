@@ -63,23 +63,31 @@ export function DashboardScreen() {
       </p>
       <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
 
-      <Card className="mt-4 bg-[var(--solid)] text-[var(--solid-fg)] shadow-none">
-        <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
-        <Amount value={worth.net} className="mt-1 block text-5xl" />
-        <div
-          className="mt-4 grid grid-cols-2 gap-3 border-t pt-4"
-          style={{ borderColor: 'color-mix(in srgb, var(--solid-fg) 20%, transparent)' }}
-        >
-          <div>
-            <p className="text-xs opacity-75">{t('dashboard.assets')}</p>
-            <Amount value={worth.assets} className="text-lg" />
+      <Link to="/net-worth" className="mt-4 block">
+        <Card className="bg-[var(--solid)] text-[var(--solid-fg)] shadow-none transition active:scale-[0.99]">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
+            <span className="text-sm opacity-70" aria-hidden>
+              ›
+            </span>
           </div>
-          <div>
-            <p className="text-xs opacity-75">{t('dashboard.debts')}</p>
-            <Amount value={worth.debts} className="text-lg" />
+          <Amount value={worth.net} className="mt-1 block text-5xl" />
+          <div
+            className="mt-4 grid grid-cols-2 gap-3 border-t pt-4"
+            style={{ borderColor: 'color-mix(in srgb, var(--solid-fg) 20%, transparent)' }}
+          >
+            <div>
+              <p className="text-xs opacity-75">{t('dashboard.assets')}</p>
+              <Amount value={worth.assets} className="text-lg" />
+            </div>
+            <div>
+              <p className="text-xs opacity-75">{t('dashboard.debts')}</p>
+              <Amount value={worth.debts} className="text-lg" />
+            </div>
           </div>
-        </div>
-      </Card>
+          <p className="mt-3 text-xs opacity-70">{t('dashboard.netWorthHint')}</p>
+        </Card>
+      </Link>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Link to="/month">
