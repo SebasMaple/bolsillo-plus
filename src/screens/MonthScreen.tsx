@@ -144,22 +144,23 @@ export function MonthScreen() {
   }, [snapshot, rows, month, lastMonth, year, monthIdx, filters, compare])
 
   if (!snapshot?.household) return null
+  const { timezone } = snapshot.household
 
   const filtered = activeFilterCount(filters) > 0
   const label = new Intl.DateTimeFormat(i18n.language, {
     month: 'long',
     year: 'numeric',
-    timeZone: snapshot.household.timezone,
+    timeZone: timezone,
   }).format(new Date(`${month}-02T12:00:00Z`))
 
   const shortMonth = new Intl.DateTimeFormat(i18n.language, {
     month: 'short',
-    timeZone: snapshot.household.timezone,
+    timeZone: timezone,
   }).format(new Date(`${month}-02T12:00:00Z`))
 
   const shortLast = new Intl.DateTimeFormat(i18n.language, {
     month: 'short',
-    timeZone: snapshot.household.timezone,
+    timeZone: timezone,
   }).format(new Date(`${lastMonth}-02T12:00:00Z`))
 
   const spendDelta = percentDelta(analytics.spend, analytics.baseSpend)
@@ -427,7 +428,7 @@ export function MonthScreen() {
               weekday: 'short',
               day: 'numeric',
               month: 'short',
-              timeZone: snapshot.household.timezone,
+              timeZone: timezone,
             }).format(new Date(`${day}T12:00:00Z`))
             return (
               <section key={day}>

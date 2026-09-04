@@ -142,8 +142,19 @@ export function buildDemoSeed(input: {
   }
 
   const mk = (
-    partial: Omit<Movement, 'id' | 'householdId' | 'createdBy' | 'voidedAt' | 'createdAt' | 'updatedAt'> &
-      Partial<Pick<Movement, 'accountId' | 'toAccountId' | 'cardId' | 'pocketId' | 'categoryId' | 'allocateDirection' | 'description'>>,
+    partial: Pick<Movement, 'type' | 'amount' | 'occurredOn'> &
+      Partial<
+        Pick<
+          Movement,
+          | 'accountId'
+          | 'toAccountId'
+          | 'cardId'
+          | 'pocketId'
+          | 'categoryId'
+          | 'allocateDirection'
+          | 'description'
+        >
+      >,
   ): Movement => ({
     id: newId(),
     householdId: input.householdId,
