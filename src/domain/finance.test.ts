@@ -141,6 +141,14 @@ describe('balances', () => {
     expect(debts.find((d) => d.id === 'loan')?.amount).toBe(200_000)
   })
 
+  it('treats signed loan balances as positive debt', () => {
+    const negativeLoan = account({ id: 'loan2', type: 'loan', openingBalance: -482_500 })
+    const { assets, debts, net } = netWorth([checking, negativeLoan], [], [])
+    expect(assets).toBe(1_000_000)
+    expect(debts).toBe(482_500)
+    expect(net).toBe(517_500)
+  })
+
   it('tracks pocket envelopes independently of accounts', () => {
     const pocket: Pocket = {
       id: 'vac',

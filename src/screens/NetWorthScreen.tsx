@@ -1,15 +1,24 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import {
+  CompositionBar,
+  NetWorthMetrics,
+  formatShare,
+} from '../components/NetWorthHero'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { Amount, Card } from '../components/ui'
 import { netWorthBreakdown, type NetWorthItem } from '../domain/balances'
+import { formatCop } from '../domain/money'
 import { useApp } from '../state/AppProvider'
 
-/** Household net worth with asset and debt line items. */
+type ValueMode = 'money' | 'percent'
+
+/** Household net worth with asset/debt breakdown and composition insights. */
 export function NetWorthScreen() {
   const { t } = useTranslation()
   const { snapshot } = useApp()
+  const [valueMode, setValueMode] = useState<ValueMode>('money')
 
   const breakdown = useMemo(
     () =>
@@ -24,56 +33,74 @@ export function NetWorthScreen() {
   const { assets, debts, totals } = breakdown
   const liveAssets = assets.filter((i) => !i.archived || i.amount !== 0)
   const liveDebts = debts.filter((i) => !i.archived || i.amount !== 0)
-  const totalSides = totals.assets + totals.debts
-  const assetShare = totalSides > 0 ? (totals.assets / totalSides) * 100 : 50
-  const debtShare = totalSides > 0 ? (totals.debts / totalSides) * 100 : 50
+
+  const debtLoad =
+    totals.assets > 0 ? (totals.debts / totals.assets) * 100 : totals.debts > 0 ? 100 : 0
+  const coverage =
+    totals.debts > 0 ? totals.assets / totals.debts : totals.assets > 0 ? null : 0
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <ScreenHeader title={t('netWorth.title')} fallback="/" back />
 
-      <Card className="bg-[var(--solid)] text-[var(--solid-fg)] shadow-none">
-        <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
-        <Amount value={totals.net} className="mt-1 block text-5xl" />
-        <p className="mt-2 text-sm opacity-80">{t('netWorth.formula')}</p>
-
-        <div
-          className="mt-5 h-2.5 overflow-hidden rounded-full"
-          style={{ background: 'color-mix(in srgb, var(--solid-fg) 18%, transparent)' }}
-          aria-hidden
-        >
-          <div className="flex h-full w-full">
-            <div
-              className="h-full transition-[width] duration-500"
-              style={{
-                width: `${assetShare}%`,
-                background: 'color-mix(in srgb, var(--ok) 85%, white)',
-              }}
+      <Card tone="solid">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
+            <Amount value={totals.net} className="mt-1 block text-5xl leading-none" />
+          </div>
+          <div
+            className="inline-flex shrink-0 rounded-full p-0.5"
+            style={{ background: 'color-mix(in srgb, var(--solid-fg) 16%, transparent)' }}
+          >
+            <ModeChip
+              active={valueMode === 'money'}
+              onClick={() => setValueMode('money')}
+              label={t('netWorth.modeMoney')}
             />
-            <div
-              className="h-full transition-[width] duration-500"
-              style={{
-                width: `${debtShare}%`,
-                background: 'color-mix(in srgb, var(--danger) 75%, white)',
-              }}
+            <ModeChip
+              active={valueMode === 'percent'}
+              onClick={() => setValueMode('percent')}
+              label={t('netWorth.modePercent')}
             />
           </div>
         </div>
+        <p className="mt-2 text-sm opacity-75">{t('netWorth.formula')}</p>
+
+        <div className="mt-5">
+          <CompositionBar assets={totals.assets} debts={totals.debts} />
+        </div>
 
         <div
-          className="mt-4 grid grid-cols-2 gap-3 border-t pt-4"
+          className="mt-4 border-t pt-4"
           style={{ borderColor: 'color-mix(in srgb, var(--solid-fg) 20%, transparent)' }}
         >
-          <div>
-            <p className="text-xs opacity-75">{t('dashboard.assets')}</p>
-            <Amount value={totals.assets} className="text-lg" />
-          </div>
-          <div>
-            <p className="text-xs opacity-75">{t('dashboard.debts')}</p>
-            <Amount value={totals.debts} className="text-lg" />
-          </div>
+          <NetWorthMetrics
+            assets={totals.assets}
+            debts={totals.debts}
+            valueMode={valueMode}
+          />
         </div>
       </Card>
+
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <InsightCard
+          label={t('netWorth.debtLoad')}
+          value={formatShare(debtLoad)}
+          hint={t('netWorth.debtLoadHint')}
+        />
+        <InsightCard
+          label={t('netWorth.coverage')}
+          value={
+            coverage == null
+              ? t('netWorth.coverageNone')
+              : coverage >= 100
+                ? '100×+'
+                : `${coverage >= 10 ? Math.round(coverage) : coverage.toFixed(1)}×`
+          }
+          hint={t('netWorth.coverageHint')}
+        />
+      </div>
 
       <Section
         title={t('netWorth.assetsSection')}
@@ -82,6 +109,7 @@ export function NetWorthScreen() {
         emptyTitle={t('netWorth.noAssets')}
         emptyBody={t('netWorth.noAssetsHint')}
         tone="ok"
+        valueMode={valueMode}
       />
 
       <Section
@@ -91,8 +119,55 @@ export function NetWorthScreen() {
         emptyTitle={t('netWorth.noDebts')}
         emptyBody={t('netWorth.noDebtsHint')}
         tone="danger"
+        valueMode={valueMode}
       />
     </div>
+  )
+}
+
+function InsightCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string
+  value: string
+  hint: string
+}) {
+  return (
+    <Card className="h-full">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1 font-serif text-2xl tabular leading-none">{value}</p>
+      <p className="mt-2 text-xs leading-snug text-muted">{hint}</p>
+    </Card>
+  )
+}
+
+function ModeChip({
+  active,
+  onClick,
+  label,
+}: {
+  active: boolean
+  onClick: () => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="min-h-8 min-w-8 rounded-full px-2.5 text-xs font-bold transition"
+      style={
+        active
+          ? {
+              background: 'var(--solid-fg)',
+              color: 'var(--solid)',
+            }
+          : { color: 'inherit', opacity: 0.7 }
+      }
+    >
+      {label}
+    </button>
   )
 }
 
@@ -103,6 +178,7 @@ function Section({
   emptyTitle,
   emptyBody,
   tone,
+  valueMode,
 }: {
   title: string
   total: number
@@ -110,15 +186,26 @@ function Section({
   emptyTitle: string
   emptyBody: string
   tone: 'ok' | 'danger'
+  valueMode: ValueMode
 }) {
   const { t } = useTranslation()
   const max = items[0]?.amount ?? 0
+  const barColor = tone === 'ok' ? 'var(--ok)' : 'var(--danger)'
 
   return (
     <section className="mt-6">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="font-semibold">{title}</h2>
-        <Amount value={total} className={`text-sm tabular ${tone === 'ok' ? 'text-ok' : 'text-danger'}`} />
+        {valueMode === 'percent' ? (
+          <span className={`text-sm tabular ${tone === 'ok' ? 'text-ok' : 'text-danger'}`}>
+            100%
+          </span>
+        ) : (
+          <Amount
+            value={total}
+            className={`text-sm tabular ${tone === 'ok' ? 'text-ok' : 'text-danger'}`}
+          />
+        )}
       </div>
 
       {items.length === 0 ? (
@@ -135,7 +222,7 @@ function Section({
               item.kind === 'card'
                 ? t('accounts.credit')
                 : t(`accounts.types.${item.subtype}`)
-            const pct = total > 0 ? Math.round((item.amount / total) * 100) : 0
+            const pct = total > 0 ? (item.amount / total) * 100 : 0
             const barPct = max > 0 ? Math.max(4, (item.amount / max) * 100) : 0
 
             return (
@@ -154,8 +241,16 @@ function Section({
                       <p className="text-xs text-muted">{subtypeLabel}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <Amount value={item.amount} className="block text-base" />
-                      <p className="text-xs tabular text-muted">{pct}%</p>
+                      <p className="font-serif text-base tabular">
+                        {valueMode === 'percent'
+                          ? formatShare(pct)
+                          : formatCop(item.amount)}
+                      </p>
+                      {valueMode === 'money' ? (
+                        <p className="text-xs tabular text-muted">{formatShare(pct)}</p>
+                      ) : (
+                        <p className="text-xs tabular text-muted">{formatCop(item.amount)}</p>
+                      )}
                     </div>
                   </div>
                   <div
@@ -165,8 +260,8 @@ function Section({
                     <div
                       className="h-full rounded-full transition-[width] duration-300"
                       style={{
-                        width: `${barPct}%`,
-                        background: tone === 'ok' ? 'var(--ok)' : 'var(--danger)',
+                        width: `${valueMode === 'percent' ? Math.max(4, pct) : barPct}%`,
+                        background: barColor,
                       }}
                     />
                   </div>

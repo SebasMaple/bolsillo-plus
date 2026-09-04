@@ -5,6 +5,7 @@ import { AccountForm } from '../components/AccountForm'
 import { BankMark, CashMark } from '../components/BrandMark'
 import { CardFace, CardListRow, CardsViewToggle } from '../components/CardFace'
 import { CardForm } from '../components/CardForm'
+import { DetailChevron } from '../components/DetailChevron'
 import { Amount, Button, Card } from '../components/ui'
 import { accountBalance, creditCardBalance } from '../domain/balances'
 import { cardUsageForMonth } from '../domain/cardUsage'
@@ -70,10 +71,19 @@ export function AccountsScreen() {
                       </p>
                     </div>
                   </div>
-                  <Amount
-                    value={accountBalance(account, snapshot.movements, snapshot.cards)}
-                    className="shrink-0 text-xl"
-                  />
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Amount
+                      value={accountBalance(account, snapshot.movements, snapshot.cards)}
+                      className="text-xl"
+                    />
+                    <span
+                      className="hidden h-7 w-7 items-center justify-center rounded-full text-muted lg:flex"
+                      style={{ background: 'color-mix(in srgb, var(--line) 80%, transparent)' }}
+                      aria-hidden
+                    >
+                      <DetailChevron size={14} />
+                    </span>
+                  </div>
                 </Card>
               </button>
             ))}
@@ -124,6 +134,7 @@ export function AccountsScreen() {
                     available={available}
                     creditLimit={card.creditLimit}
                     usage={usage}
+                    detailChevron
                   />
                 </button>
               )
@@ -154,6 +165,7 @@ export function AccountsScreen() {
                     debt={debt}
                     available={available}
                     usage={usage}
+                    detailChevron
                   />
                 </button>
               )

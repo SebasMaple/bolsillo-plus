@@ -82,13 +82,18 @@ export function Chip({
 export function Card({
   children,
   className = '',
+  tone = 'default',
 }: {
   children: ReactNode
   className?: string
+  /** `solid` uses brand fill — avoids fighting default `bg-elevated` in the cascade. */
+  tone?: 'default' | 'solid'
 }) {
-  return (
-    <div className={`rounded-3xl bg-elevated p-4 shadow-card ${className}`}>{children}</div>
-  )
+  const tones = {
+    default: 'bg-elevated shadow-card',
+    solid: 'bg-[var(--solid)] text-[var(--solid-fg)] shadow-none',
+  }
+  return <div className={`rounded-3xl p-4 ${tones[tone]} ${className}`}>{children}</div>
 }
 
 export function Empty({

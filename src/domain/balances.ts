@@ -58,11 +58,15 @@ export function netWorth(accounts: Account[], cards: Card[], movements: Movement
   let debts = 0
   for (const account of accounts) {
     const balance = accountBalance(account, movements, cards)
-    if (ASSET_TYPES.includes(account.type)) assets += balance
-    else debts += balance
+    if (ASSET_TYPES.includes(account.type)) {
+      assets += balance
+    } else {
+      // Liabilities are always owed amounts ≥ 0 (opening may be signed either way).
+      debts += Math.abs(balance)
+    }
   }
   for (const card of cards) {
-    if (card.kind === 'credit') debts += creditCardBalance(card, movements)
+    if (card.kind === 'credit') debts += Math.abs(creditCardBalance(card, movements))
   }
   return { assets, debts, net: assets - debts }
 }
@@ -91,16 +95,17 @@ export function netWorthBreakdown(
   const debtItems: NetWorthItem[] = []
 
   for (const account of accounts) {
-    const amount = accountBalance(account, movements, cards)
+    const raw = accountBalance(account, movements, cards)
+    const isAsset = ASSET_TYPES.includes(account.type)
     const item: NetWorthItem = {
       id: account.id,
       name: account.name,
       kind: 'account',
       subtype: account.type,
-      amount,
+      amount: isAsset ? raw : Math.abs(raw),
       archived: !!account.archivedAt,
     }
-    if (ASSET_TYPES.includes(account.type)) assetItems.push(item)
+    if (isAsset) assetItems.push(item)
     else debtItems.push(item)
   }
 
@@ -111,7 +116,7 @@ export function netWorthBreakdown(
       name: card.name,
       kind: 'card',
       subtype: 'credit',
-      amount: creditCardBalance(card, movements),
+      amount: Math.abs(creditCardBalance(card, movements)),
       archived: !!card.archivedAt,
     })
   }

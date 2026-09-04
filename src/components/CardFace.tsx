@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { cardFaceGradient, BankMark, CardBrandMark } from './BrandMark'
+import { DetailChevron } from './DetailChevron'
 import { TrophyIcon } from './TrophyIcon'
 import { Amount, Card } from './ui'
 import { formatLastFour } from '../domain/money'
@@ -30,6 +31,7 @@ export function CardFace({
   available,
   creditLimit,
   usage,
+  detailChevron = false,
 }: {
   name: string
   bank: string
@@ -40,6 +42,7 @@ export function CardFace({
   available: number | null
   creditLimit?: number | null
   usage: UsageInfo | null
+  detailChevron?: boolean
 }) {
   const { t } = useTranslation()
   const { start, mid, end, midStop, endStop, veil } = cardFaceGradient(bank)
@@ -93,6 +96,15 @@ export function CardFace({
               </span>
             ) : null}
             {kind === 'credit' || brand ? <CardBrandMark brand={brand} size={26} /> : null}
+            {detailChevron ? (
+              <span
+                className="hidden h-7 w-7 items-center justify-center rounded-full lg:flex"
+                style={{ background: 'rgba(255,255,255,0.18)' }}
+                aria-hidden
+              >
+                <DetailChevron size={14} />
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -168,6 +180,7 @@ export function CardListRow({
   debt,
   available,
   usage,
+  detailChevron = false,
 }: {
   name: string
   bank: string
@@ -177,6 +190,7 @@ export function CardListRow({
   debt: number | null
   available: number | null
   usage: UsageInfo | null
+  detailChevron?: boolean
 }) {
   const { t } = useTranslation()
   const hasUsage = !!usage && usage.required > 0
@@ -223,7 +237,18 @@ export function CardListRow({
             </p>
           </div>
         </div>
-        {debt != null ? <Amount value={debt} className="shrink-0 text-xl" /> : null}
+        <div className="flex shrink-0 items-start gap-2">
+          {debt != null ? <Amount value={debt} className="text-xl" /> : null}
+          {detailChevron ? (
+            <span
+              className="hidden h-7 w-7 items-center justify-center rounded-full text-muted lg:flex"
+              style={{ background: 'color-mix(in srgb, var(--line) 80%, transparent)' }}
+              aria-hidden
+            >
+              <DetailChevron size={14} />
+            </span>
+          ) : null}
+        </div>
       </div>
       {available != null ? (
         <p className="mt-1 text-sm text-muted">

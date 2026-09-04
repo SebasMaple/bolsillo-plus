@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useMovementSheet } from '../state/movementSheet'
 import { Amount, Card, Empty } from '../components/ui'
 import { CardListRow } from '../components/CardFace'
+import { DetailChevron } from '../components/DetailChevron'
 import { MovementRow } from '../components/MovementRow'
 import {
   creditCardBalance,
@@ -64,14 +65,23 @@ export function DashboardScreen() {
       <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
 
       <Link to="/net-worth" className="mt-4 block">
-        <Card className="bg-[var(--solid)] text-[var(--solid-fg)] shadow-none transition active:scale-[0.99]">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
-            <span className="text-sm opacity-70" aria-hidden>
-              ›
+        <Card tone="solid" className="transition active:scale-[0.99]">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
+              <Amount value={worth.net} className="mt-1 block text-5xl leading-none" />
+            </div>
+            <span
+              className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-full lg:flex"
+              style={{
+                background: 'color-mix(in srgb, var(--solid-fg) 16%, transparent)',
+              }}
+              aria-hidden
+            >
+              <DetailChevron />
             </span>
           </div>
-          <Amount value={worth.net} className="mt-1 block text-5xl" />
+
           <div
             className="mt-4 grid grid-cols-2 gap-3 border-t pt-4"
             style={{ borderColor: 'color-mix(in srgb, var(--solid-fg) 20%, transparent)' }}
@@ -85,14 +95,22 @@ export function DashboardScreen() {
               <Amount value={worth.debts} className="text-lg" />
             </div>
           </div>
-          <p className="mt-3 text-xs opacity-70">{t('dashboard.netWorthHint')}</p>
         </Card>
       </Link>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Link to="/month">
           <Card className="h-full transition active:scale-[0.98]">
-            <p className="text-xs text-muted">{t('dashboard.monthSpend')}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 text-xs text-muted">{t('dashboard.monthSpend')}</p>
+              <span
+                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted lg:flex"
+                style={{ background: 'color-mix(in srgb, var(--line) 80%, transparent)' }}
+                aria-hidden
+              >
+                <DetailChevron size={14} />
+              </span>
+            </div>
             <Amount value={spent} className="text-2xl" />
             {delta != null ? (
               <p className={`mt-1 text-xs font-medium ${delta > 0 ? 'text-danger' : 'text-ok'}`}>
@@ -106,7 +124,16 @@ export function DashboardScreen() {
         </Link>
         <Link to="/month">
           <Card className="h-full transition active:scale-[0.98]">
-            <p className="text-xs text-muted">{t('dashboard.monthIncome')}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 text-xs text-muted">{t('dashboard.monthIncome')}</p>
+              <span
+                className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted lg:flex"
+                style={{ background: 'color-mix(in srgb, var(--line) 80%, transparent)' }}
+                aria-hidden
+              >
+                <DetailChevron size={14} />
+              </span>
+            </div>
             <Amount value={income} className="text-2xl text-ok" />
             <p className="mt-1 text-xs text-muted">{t('dashboard.thisMonth')}</p>
           </Card>
