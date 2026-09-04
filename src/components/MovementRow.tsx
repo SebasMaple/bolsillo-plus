@@ -114,10 +114,10 @@ export function MovementRow({
 
   const inner = (
     <>
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <MovementAvatar category={category} accent={accent} type={movement.type} />
-        <div className="min-w-0 flex-1">
-          <p className={`truncate font-medium ${voided ? 'line-through' : ''}`}>
+      <MovementAvatar category={category} accent={accent} type={movement.type} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={`min-w-0 truncate font-medium ${voided ? 'line-through' : ''}`}>
             {title}
             {voided ? (
               <span className="ml-1.5 text-xs font-semibold no-underline text-muted">
@@ -125,36 +125,30 @@ export function MovementRow({
               </span>
             ) : null}
           </p>
-          {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
+          <span className={`shrink-0 font-serif tabular ${amountClass}`}>{amountLabel}</span>
         </div>
+        {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
       </div>
-      <span className={`shrink-0 font-serif tabular ${amountClass}`}>{amountLabel}</span>
     </>
   )
+
+  const rowClass = `flex min-w-0 w-full items-center gap-3 rounded-3xl bg-elevated p-4 shadow-card ${
+    voided ? 'opacity-55' : ''
+  }`
 
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
-        className={`flex w-full items-center justify-between gap-3 rounded-3xl bg-elevated p-4 text-left shadow-card transition-opacity active:opacity-80 ${
-          voided ? 'opacity-55' : ''
-        }`}
+        className={`${rowClass} text-left transition-opacity active:opacity-80`}
       >
         {inner}
       </button>
     )
   }
 
-  return (
-    <div
-      className={`flex items-center justify-between gap-3 rounded-3xl bg-elevated p-4 shadow-card ${
-        voided ? 'opacity-55' : ''
-      }`}
-    >
-      {inner}
-    </div>
-  )
+  return <div className={rowClass}>{inner}</div>
 }
 
 function MovementAvatar({

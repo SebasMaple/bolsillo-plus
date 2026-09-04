@@ -203,7 +203,7 @@ export function DashboardScreen() {
       {recent.length === 0 ? (
         <Empty title={t('dashboard.empty')} body={t('dashboard.emptyHint')} />
       ) : (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
           {recent.map((movement) => (
             <MovementRow
               key={movement.id}

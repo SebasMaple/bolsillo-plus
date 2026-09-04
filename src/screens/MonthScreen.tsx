@@ -398,7 +398,7 @@ export function MonthScreen() {
           body={t(filtered ? 'month.emptyFilteredHint' : 'month.emptyHint')}
         />
       ) : (
-        <div className="grid gap-5">
+        <div className="grid min-w-0 gap-5">
           {dayGroups.map(([day, movements]) => {
             const dayLabel = formatDayLabel(day, {
               today: zonedYmd(),
@@ -410,7 +410,7 @@ export function MonthScreen() {
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
                   {dayLabel}
                 </h3>
-                <div className="grid gap-2">
+                <div className="grid min-w-0 gap-2">
                   {movements.map((movement) => {
                     const whoName = snapshot.memberships.find((m) => m.userId === movement.createdBy)
                       ?.displayName

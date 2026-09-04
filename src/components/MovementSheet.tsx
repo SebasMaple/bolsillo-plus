@@ -21,6 +21,7 @@ import { validateMovement } from '../domain/validate'
 import { BankMark, CardBrandMark, CashMark } from './BrandMark'
 import { CategoryIcon, IconColorPickers } from './CategoryIcon'
 import { Button, Field, MoneyInput, Sheet, TextInput } from './ui'
+import { DateField } from './DateField'
 import { Keypad } from './Keypad'
 import { TrophyIcon } from './TrophyIcon'
 
@@ -407,14 +408,12 @@ export function MovementSheet({
     )
 
   const dateField = (
-    <Field label={t('movement.date')}>
-      <TextInput
-        type="date"
-        value={occurredOn}
-        disabled={readOnly}
-        onChange={(e) => setOccurredOn(e.target.value)}
-      />
-    </Field>
+    <DateField
+      label={t('movement.date')}
+      value={occurredOn}
+      onChange={setOccurredOn}
+      disabled={readOnly}
+    />
   )
 
   const body = (
@@ -446,7 +445,7 @@ export function MovementSheet({
           />
         </Field>
       </div>
-      <div className="mt-6 grid gap-6">
+      <div className="mt-6 grid min-w-0 gap-6">
         {conceptField}
         {categorySection}
         {contextFields}
@@ -498,7 +497,7 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted">{label}</p>
         {hint ? <p className="text-xs text-muted">{hint}</p> : null}
@@ -530,12 +529,12 @@ function ModeButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-2xl border-2 py-3 text-sm font-semibold transition-all disabled:opacity-60 ${
+      className={`min-w-0 rounded-2xl border-2 px-1 py-3 text-center text-sm font-semibold leading-tight transition-all disabled:opacity-60 ${
         active ? activeClass : 'border-transparent bg-[var(--bg-elevated)] text-muted'
       }`}
       style={active ? { backgroundColor: activeBg } : undefined}
     >
-      {label}
+      <span className="block truncate">{label}</span>
     </button>
   )
 }

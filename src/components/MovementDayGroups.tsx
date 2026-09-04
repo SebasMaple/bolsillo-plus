@@ -27,7 +27,7 @@ export function MovementDayGroups({
   const dayGroups = useMemo(() => groupMovementsByDay(movements), [movements])
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 gap-5">
       {dayGroups.map(([day, rows]) => {
         const dayLabel = formatDayLabel(day, {
           today,
@@ -39,7 +39,7 @@ export function MovementDayGroups({
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
               {dayLabel}
             </h3>
-            <div className="grid gap-2">{rows.map((movement) => renderRow(movement))}</div>
+            <div className="grid min-w-0 gap-2">{rows.map((movement) => renderRow(movement))}</div>
           </section>
         )
       })}

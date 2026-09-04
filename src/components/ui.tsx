@@ -32,7 +32,7 @@ export function Field({
   children: ReactNode
 }) {
   return (
-    <label className="block">
+    <label className="block min-w-0 max-w-full">
       <span className="mb-1.5 block text-sm font-medium text-muted">{label}</span>
       {children}
     </label>
@@ -45,7 +45,7 @@ export function TextInput({
 }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`min-h-touch w-full rounded-2xl border border-line bg-elevated px-4 text-ink outline-none ${className}`}
+      className={`box-border min-h-touch w-full min-w-0 max-w-full rounded-2xl border border-line bg-elevated px-4 text-ink outline-none ${className}`}
       {...props}
     />
   )
