@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BankMark, CardBrandMark } from '../components/BrandMark'
-import { Amount, Button, Card, Chip, Empty, Field, MoneyInput, Sheet, TextInput } from '../components/ui'
+import { Amount, Button, Card, Chip, Field, MoneyInput, Sheet, TextInput } from '../components/ui'
 import { saveAccount, saveCard } from '../data/repo'
 import { CARD_BRANDS, COLOMBIAN_BANKS } from '../domain/banks'
 import { accountBalance, creditCardBalance } from '../domain/balances'
@@ -37,111 +37,127 @@ export function AccountsScreen() {
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="font-serif text-3xl">{t('accounts.title')}</h1>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => setEditingAccount('new')}>
-            {t('accounts.addAccount')}
-          </Button>
-          <Button onClick={() => setEditingCard('new')}>{t('accounts.addCard')}</Button>
-        </div>
-      </div>
-      {accounts.length === 0 ? (
-        <Empty title={t('accounts.emptyAccounts')} />
-      ) : (
-        <div className="grid gap-2">
-          {accounts.map((account) => (
-            <button
-              key={account.id}
-              type="button"
-              className="text-left"
-              onClick={() => setEditingAccount(account)}
-            >
-              <Card className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  {account.bank ? <BankMark bank={account.bank} /> : null}
-                  <div className="min-w-0">
-                    <p className="font-semibold">{account.name}</p>
-                    <p className="text-sm text-muted">
-                      {t(`accounts.types.${account.type}`)}
-                      {account.bank ? ` · ${account.bank}` : ''}
-                      {formatLastFour(account.lastFour)
-                        ? ` · ${formatLastFour(account.lastFour)}`
-                        : ''}
-                    </p>
-                  </div>
-                </div>
-                <Amount
-                  value={accountBalance(account, snapshot.movements, snapshot.cards)}
-                  className="shrink-0 text-xl"
-                />
-              </Card>
-            </button>
-          ))}
-        </div>
-      )}
-      <h2 className="mb-2 mt-6 font-semibold">{t('dashboard.cards')}</h2>
-      {cards.length === 0 ? (
-        <Empty title={t('accounts.emptyCards')} />
-      ) : (
-        <div className="grid gap-2">
-          {cards.map((card) => {
-            const usage = cardUsageForMonth(card, snapshot.movements, today)
-            const debt = card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
-            const available =
-              card.kind === 'credit' && card.creditLimit != null
-                ? card.creditLimit - (debt ?? 0)
-                : null
-            return (
+      <h1 className="mb-6 font-serif text-3xl">{t('accounts.title')}</h1>
+
+      <section>
+        <SectionHeading
+          title={t('accounts.sectionAccounts')}
+          addLabel={t('accounts.addAccount')}
+          onAdd={() => setEditingAccount('new')}
+        />
+        {accounts.length === 0 ? (
+          <SectionEmpty
+            body={t('accounts.emptyAccounts')}
+            actionLabel={t('accounts.addAccount')}
+            onAction={() => setEditingAccount('new')}
+          />
+        ) : (
+          <div className="grid gap-2">
+            {accounts.map((account) => (
               <button
-                key={card.id}
+                key={account.id}
                 type="button"
                 className="text-left"
-                onClick={() => setEditingCard(card)}
+                onClick={() => setEditingAccount(account)}
               >
-                <Card>
-                  <div className="flex justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex shrink-0 items-center gap-1">
-                        <BankMark bank={card.bank} />
-                        {card.kind === 'credit' ? <CardBrandMark brand={card.brand} /> : null}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-semibold">{card.name}</p>
-                        <p className="text-sm text-muted">
-                          {card.bank}
-                          {formatLastFour(card.lastFour)
-                            ? ` · ${formatLastFour(card.lastFour)}`
-                            : ''}
-                          {' · '}
-                          {t(card.kind === 'credit' ? 'accounts.credit' : 'accounts.debit')}
-                        </p>
-                      </div>
+                <Card className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {account.bank ? <BankMark bank={account.bank} /> : null}
+                    <div className="min-w-0">
+                      <p className="font-semibold">{account.name}</p>
+                      <p className="text-sm text-muted">
+                        {t(`accounts.types.${account.type}`)}
+                        {account.bank ? ` · ${account.bank}` : ''}
+                        {formatLastFour(account.lastFour)
+                          ? ` · ${formatLastFour(account.lastFour)}`
+                          : ''}
+                      </p>
                     </div>
-                    {debt != null ? <Amount value={debt} className="shrink-0 text-xl" /> : null}
                   </div>
-                  {available != null ? (
-                    <p className="mt-1 text-sm text-muted">
-                      {t('accounts.available')}: <Amount value={available} />
-                    </p>
-                  ) : null}
-                  {usage.required > 0 ? (
-                    <UsageBar uses={usage.uses} required={usage.required} status={usage.status} />
-                  ) : (
-                    <p className="mt-2 text-sm text-muted">{t('accounts.usageNone')}</p>
-                  )}
-                  {usage.required > 0 ? (
-                    <p className="mt-1 text-sm font-medium">
-                      {t(`accounts.status.${usage.status}`)} ·{' '}
-                      {t('accounts.usage', { uses: usage.uses, required: usage.required })}
-                    </p>
-                  ) : null}
+                  <Amount
+                    value={accountBalance(account, snapshot.movements, snapshot.cards)}
+                    className="shrink-0 text-xl"
+                  />
                 </Card>
               </button>
-            )
-          })}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <SectionHeading
+          title={t('accounts.sectionCards')}
+          addLabel={t('accounts.addCard')}
+          onAdd={() => setEditingCard('new')}
+        />
+        {cards.length === 0 ? (
+          <SectionEmpty
+            body={t('accounts.emptyCards')}
+            actionLabel={t('accounts.addCard')}
+            onAction={() => setEditingCard('new')}
+          />
+        ) : (
+          <div className="grid gap-2">
+            {cards.map((card) => {
+              const usage = cardUsageForMonth(card, snapshot.movements, today)
+              const debt = card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+              const available =
+                card.kind === 'credit' && card.creditLimit != null
+                  ? card.creditLimit - (debt ?? 0)
+                  : null
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  className="text-left"
+                  onClick={() => setEditingCard(card)}
+                >
+                  <Card>
+                    <div className="flex justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="flex shrink-0 items-center gap-1">
+                          <BankMark bank={card.bank} />
+                          {card.kind === 'credit' ? <CardBrandMark brand={card.brand} /> : null}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold">{card.name}</p>
+                          <p className="text-sm text-muted">
+                            {card.bank}
+                            {formatLastFour(card.lastFour)
+                              ? ` · ${formatLastFour(card.lastFour)}`
+                              : ''}
+                            {' · '}
+                            {t(card.kind === 'credit' ? 'accounts.credit' : 'accounts.debit')}
+                          </p>
+                        </div>
+                      </div>
+                      {debt != null ? <Amount value={debt} className="shrink-0 text-xl" /> : null}
+                    </div>
+                    {available != null ? (
+                      <p className="mt-1 text-sm text-muted">
+                        {t('accounts.available')}: <Amount value={available} />
+                      </p>
+                    ) : null}
+                    {usage.required > 0 ? (
+                      <UsageBar uses={usage.uses} required={usage.required} status={usage.status} />
+                    ) : (
+                      <p className="mt-2 text-sm text-muted">{t('accounts.usageNone')}</p>
+                    )}
+                    {usage.required > 0 ? (
+                      <p className="mt-1 text-sm font-medium">
+                        {t(`accounts.status.${usage.status}`)} ·{' '}
+                        {t('accounts.usage', { uses: usage.uses, required: usage.required })}
+                      </p>
+                    ) : null}
+                  </Card>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
       <AccountForm
         open={editingAccount != null}
         householdId={snapshot.household.id}
@@ -155,6 +171,64 @@ export function AccountsScreen() {
         accounts={accounts}
         onClose={() => setEditingCard(null)}
       />
+    </div>
+  )
+}
+
+// Section title with a contextual add control next to it.
+function SectionHeading({
+  title,
+  addLabel,
+  onAdd,
+}: {
+  title: string
+  addLabel: string
+  onAdd: () => void
+}) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 className="font-semibold">{title}</h2>
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={addLabel}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-teal transition active:scale-[0.96]"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden>
+          <path
+            d="M12 5v14M5 12h14"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
+// Compact empty state for a section, with a primary CTA to add the first item.
+function SectionEmpty({
+  body,
+  actionLabel,
+  onAction,
+}: {
+  body: string
+  actionLabel: string
+  onAction: () => void
+}) {
+  return (
+    <div
+      className="rounded-3xl px-4 py-8 text-center"
+      style={{
+        background: 'color-mix(in srgb, var(--teal) 8%, var(--bg-elevated))',
+        border: '1px dashed color-mix(in srgb, var(--teal) 28%, var(--line))',
+      }}
+    >
+      <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">{body}</p>
+      <Button className="mt-4" onClick={onAction}>
+        {actionLabel}
+      </Button>
     </div>
   )
 }

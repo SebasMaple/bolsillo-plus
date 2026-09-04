@@ -91,12 +91,80 @@ export function Card({
   )
 }
 
-export function Empty({ title, body }: { title: string; body?: string }) {
+export function Empty({
+  title,
+  body,
+  illustration = 'default',
+}: {
+  title: string
+  body?: string
+  illustration?: 'default' | 'month' | 'pockets'
+}) {
   return (
-    <Card className="text-center">
-      <p className="font-semibold">{title}</p>
-      {body ? <p className="mt-2 text-sm text-muted">{body}</p> : null}
-    </Card>
+    <div className="flex min-h-[42vh] flex-col items-center justify-center px-6 py-10 text-center">
+      <div
+        className="mb-5 flex h-28 w-28 items-center justify-center rounded-full"
+        style={{ background: 'color-mix(in srgb, var(--teal) 12%, var(--bg-elevated))' }}
+        aria-hidden
+      >
+        {illustration === 'month' ? (
+          <EmptyMonthArt />
+        ) : illustration === 'pockets' ? (
+          <EmptyPocketsArt />
+        ) : (
+          <EmptyDefaultArt />
+        )}
+      </div>
+      <p className="max-w-xs font-serif text-2xl leading-snug">{title}</p>
+      {body ? <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{body}</p> : null}
+    </div>
+  )
+}
+
+function EmptyMonthArt() {
+  return (
+    <svg viewBox="0 0 80 80" width="72" height="72" fill="none" aria-hidden>
+      <rect x="14" y="18" width="52" height="48" rx="10" fill="var(--bg-elevated)" stroke="var(--teal)" strokeWidth="2.5" />
+      <path d="M14 34h52" stroke="var(--teal)" strokeWidth="2.5" />
+      <path d="M28 14v10M52 14v10" stroke="var(--teal)" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="30" cy="46" r="3" fill="var(--gold)" />
+      <circle cx="40" cy="46" r="3" fill="color-mix(in srgb, var(--teal) 35%, var(--bg-elevated))" />
+      <circle cx="50" cy="46" r="3" fill="color-mix(in srgb, var(--teal) 35%, var(--bg-elevated))" />
+      <circle cx="30" cy="56" r="3" fill="color-mix(in srgb, var(--teal) 35%, var(--bg-elevated))" />
+      <circle cx="40" cy="56" r="3" fill="color-mix(in srgb, var(--teal) 35%, var(--bg-elevated))" />
+    </svg>
+  )
+}
+
+function EmptyPocketsArt() {
+  return (
+    <svg viewBox="0 0 80 80" width="72" height="72" fill="none" aria-hidden>
+      <path
+        d="M18 32h44a6 6 0 0 1 6 6v22a10 10 0 0 1-10 10H22a10 10 0 0 1-10-10V38a6 6 0 0 1 6-6z"
+        fill="var(--bg-elevated)"
+        stroke="var(--teal)"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M30 32v-4a10 10 0 0 1 20 0v4"
+        stroke="var(--teal)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <circle cx="40" cy="48" r="7" fill="color-mix(in srgb, var(--gold) 55%, var(--bg-elevated))" stroke="var(--gold)" strokeWidth="2" />
+      <path d="M40 44.5v7M36.5 48h7" stroke="var(--ink)" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function EmptyDefaultArt() {
+  return (
+    <svg viewBox="0 0 80 80" width="72" height="72" fill="none" aria-hidden>
+      <rect x="16" y="22" width="48" height="38" rx="10" fill="var(--bg-elevated)" stroke="var(--teal)" strokeWidth="2.5" />
+      <path d="M28 38h24M28 48h16" stroke="var(--teal)" strokeWidth="2.5" strokeLinecap="round" opacity="0.55" />
+      <circle cx="56" cy="24" r="10" fill="color-mix(in srgb, var(--gold) 45%, var(--bg-elevated))" stroke="var(--gold)" strokeWidth="2" />
+      <path d="M56 20v8M52 24h8" stroke="var(--ink)" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   )
 }
 
@@ -130,10 +198,10 @@ export function Sheet({
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex touch-none overscroll-none max-lg:flex-col max-lg:justify-end lg:items-center lg:justify-center lg:p-8">
+    <div className="fixed inset-0 z-50 flex touch-none overscroll-none max-lg:flex-col max-lg:justify-end lg:items-center lg:justify-center lg:p-8 lg:pl-[calc(15rem+2rem)]">
       <button
         type="button"
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-black/60"
         aria-label="Close"
         onClick={onClose}
       />

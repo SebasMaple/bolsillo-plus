@@ -40,6 +40,7 @@ export function OnboardingScreen() {
   const [mode, setMode] = useState<'create' | 'join'>('create')
 
   const [displayName, setDisplayName] = useState('')
+  const [friendlyName, setFriendlyName] = useState('')
   const [householdName, setHouseholdName] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export function OnboardingScreen() {
   // Derive a first name from the email if no display name has been entered yet.
   const emailHint = user?.email?.split('@')[0] ?? ''
 
-  const canAdvance = displayName.trim().length > 0
+  const canAdvance = displayName.trim().length > 0 && friendlyName.trim().length > 0
 
   const canSave = useMemo(() => {
     if (mode === 'join') return code.trim().length === 6
@@ -60,13 +61,19 @@ export function OnboardingScreen() {
     if (!canSave || busy) return
     setError(null)
     setBusy(true)
-    log('household', `submit: mode=${mode}`, { displayName, householdName, code })
+    log('household', `submit: mode=${mode}`, { displayName, friendlyName, householdName, code })
     const userId = user?.id ?? (await currentUserId())
     if (!userId) { setBusy(false); return }
     const locale = i18n.language.startsWith('en') ? 'en' : 'es'
     try {
       if (mode === 'create') {
-        await createHousehold({ name: householdName.trim(), displayName: displayName.trim(), locale, userId })
+        await createHousehold({
+          name: householdName.trim(),
+          displayName: displayName.trim(),
+          friendlyName: friendlyName.trim(),
+          locale,
+          userId,
+        })
         log('household', 'household created')
       } else {
         if (!isCloudEnabled) {
@@ -74,7 +81,12 @@ export function OnboardingScreen() {
           setBusy(false)
           return
         }
-        await joinHouseholdCloud(code.trim(), displayName.trim(), locale)
+        await joinHouseholdCloud(
+          code.trim(),
+          displayName.trim(),
+          locale,
+          friendlyName.trim(),
+        )
         log('household', 'joined household with code')
       }
       await refreshAuth()
@@ -129,9 +141,27 @@ export function OnboardingScreen() {
                 autoFocus
                 value={displayName}
                 placeholder={emailHint || t('onboarding.yourNameHint')}
-                onChange={(e) => setDisplayName(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setDisplayName(next)
+                  // Prefill friendly name from the first word once, while still empty/matching.
+                  const first = next.trim().split(/\s+/).filter(Boolean)[0] ?? ''
+                  setFriendlyName((prev) => {
+                    const prevFirst = displayName.trim().split(/\s+/).filter(Boolean)[0] ?? ''
+                    if (!prev.trim() || prev.trim() === prevFirst) return first
+                    return prev
+                  })
+                }}
               />
             </Field>
+            <Field label={t('onboarding.friendlyName')}>
+              <TextInput
+                value={friendlyName}
+                placeholder={t('onboarding.friendlyNameHint')}
+                onChange={(e) => setFriendlyName(e.target.value)}
+              />
+            </Field>
+            <p className="text-xs text-muted">{t('onboarding.friendlyNameSub')}</p>
             <Button className="w-full" type="submit" disabled={!canAdvance}>
               {t('onboarding.next')}
             </Button>
@@ -143,7 +173,7 @@ export function OnboardingScreen() {
           <div className="mt-8">
             <p className="text-xs font-bold tracking-[0.18em] text-teal">{t('onboarding.step2of2')}</p>
             <h1 className="mt-2 font-serif text-3xl leading-snug">
-              {t('onboarding.householdTitle', { name: displayName.trim() })}
+              {t('onboarding.householdTitle', { name: friendlyName.trim() || displayName.trim() })}
             </h1>
             <p className="mt-2 text-sm text-muted">{t('onboarding.householdSub')}</p>
           </div>

@@ -13,6 +13,7 @@ import {
 } from '../domain/balances'
 import { styleForCategory } from '../domain/categoryMeta'
 import { cardUsageForMonth } from '../domain/cardUsage'
+import { casualNameOf } from '../domain/memberName'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
 import { formatCop, formatLastFour } from '../domain/money'
 import { useApp } from '../state/AppProvider'
@@ -65,8 +66,9 @@ export function DashboardScreen() {
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <p className="text-sm text-muted">
-        {t(greetingKey(), { name: me?.displayName ?? '—' })}
+        {t(greetingKey(), { name: casualNameOf(me, '—') })}
       </p>
+      <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
 
       <Card className="mt-4 bg-teal text-[var(--bg)] shadow-none">
         <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>

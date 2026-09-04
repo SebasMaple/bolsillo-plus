@@ -99,12 +99,18 @@ export async function pullHousehold(householdId: string): Promise<void> {
   }
 }
 
-export async function joinHouseholdCloud(inviteCode: string, displayName: string, locale: string) {
+export async function joinHouseholdCloud(
+  inviteCode: string,
+  displayName: string,
+  locale: string,
+  friendlyName = '',
+) {
   if (!supabase) throw new Error('cloud_disabled')
   const { data, error } = await supabase.rpc('join_household', {
     p_code: inviteCode.trim().toUpperCase(),
     p_display_name: displayName.trim(),
     p_locale: locale,
+    p_friendly_name: friendlyName.trim(),
   })
   if (error) throw error
   const householdId = String(data)

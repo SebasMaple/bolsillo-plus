@@ -31,7 +31,10 @@ export interface Household {
 export interface Membership {
   householdId: string
   userId: string
+  /** Full name — avatar initials, settings, activity attribution. */
   displayName: string
+  /** Casual name for greetings and chips beside the avatar. */
+  friendlyName: string
   locale: Locale
   createdAt: string
   updatedAt: string

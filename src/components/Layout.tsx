@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { useApp } from '../state/AppProvider'
 import { isCloudEnabled } from '../data/supabase'
+import { fullNameOf } from '../domain/memberName'
+import { CurrentUserChip, UserAvatar } from './UserAvatar'
 
 export function AppShell({
   onAdd,
@@ -10,9 +12,14 @@ export function AppShell({
   onAdd: () => void
 }) {
   const { t } = useTranslation()
-  const { online, pending, snapshot } = useApp()
+  const { online, pending, snapshot, user } = useApp()
   const location = useLocation()
   const hideNav = location.pathname.startsWith('/guide') || !snapshot?.household
+  const me = snapshot?.memberships.find((m) => m.userId === user?.id)
+  const avatarName = fullNameOf(
+    me,
+    user?.email?.split('@')[0] || t('settings.you'),
+  )
 
   const banner = (!online || (isCloudEnabled && pending > 0)) ? (
     <div className="bg-gold px-4 py-2 text-center text-sm font-medium text-[#1c2421]">
@@ -42,7 +49,17 @@ export function AppShell({
                 <PlusIcon />
               </button>
               <Tab to="/accounts" label={t('nav.accounts')} icon={<AccountsIcon />} />
-              <Tab to="/more" label={t('nav.more')} icon={<MoreIcon />} />
+              <Tab
+                to="/more"
+                label={t('nav.more')}
+                icon={
+                  user ? (
+                    <UserAvatar name={avatarName} userId={user.id} size={26} />
+                  ) : (
+                    <MoreIcon />
+                  )
+                }
+              />
             </div>
           </nav>
         )}
@@ -85,6 +102,11 @@ export function AppShell({
         {/* Main content — offset by sidebar width so it doesn't hide behind it */}
         <div className={`flex min-h-screen flex-col ${hideNav ? '' : 'pl-60'}`}>
           {banner}
+          {!hideNav && user ? (
+            <div className="fixed right-6 top-5 z-20 hidden rounded-full border border-line bg-[var(--bg-elevated)] py-1 pl-1 pr-1 shadow-sm xl:flex 2xl:pr-3">
+              <CurrentUserChip showName="auto" size={32} />
+            </div>
+          ) : null}
           <main className="flex-1">
             <Outlet />
           </main>

@@ -24,7 +24,11 @@ export function PocketsScreen() {
         action={<Button onClick={() => setOpen(true)}>{t('pockets.add')}</Button>}
       />
       {pockets.length === 0 ? (
-        <Empty title={t('pockets.empty')} />
+        <Empty
+          illustration="pockets"
+          title={t('pockets.emptyTitle')}
+          body={t('pockets.empty')}
+        />
       ) : (
         <div className="grid gap-3">
           {pockets.map((pocket) => {

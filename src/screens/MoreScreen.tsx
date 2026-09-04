@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Card } from '../components/ui'
+import { UserAvatar } from '../components/UserAvatar'
 import { supabase } from '../data/supabase'
 import { saveMembership } from '../data/repo'
 import { db, deleteMeta } from '../data/db'
@@ -9,6 +10,7 @@ import i18n from '../i18n'
 import { useApp } from '../state/AppProvider'
 import type { Locale } from '../domain/types'
 import { nowIso } from '../domain/ids'
+import { casualNameOf, fullNameOf } from '../domain/memberName'
 
 // Secondary settings area: appearance, language, household info, export, and sign out.
 export function MoreScreen() {
@@ -53,69 +55,127 @@ export function MoreScreen() {
     navigate('/welcome', { replace: true })
   }
 
+  const fullName = fullNameOf(
+    me,
+    user?.email?.split('@')[0] || t('settings.you'),
+  )
+  const casual = casualNameOf(me, fullName)
+
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
       <h1 className="font-serif text-3xl">{t('nav.more')}</h1>
-      <div className="mt-4 grid gap-3">
-        <Link to="/pockets" className="block">
-          <Card>
-            <p className="font-semibold">{t('nav.pockets')}</p>
-          </Card>
-        </Link>
-        <Link to="/categories" className="block">
-          <Card>
-            <p className="font-semibold">{t('nav.categories')}</p>
-          </Card>
-        </Link>
-        <Card>
-          <p className="font-semibold">{t('settings.appearance')}</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {(['system', 'light', 'dark'] as const).map((item) => (
-              <Button
-                key={item}
-                variant={theme === item ? 'primary' : 'ghost'}
-                onClick={() => setTheme(item)}
-              >
-                {t(
-                  item === 'system'
-                    ? 'settings.themeSystem'
-                    : item === 'light'
-                      ? 'settings.themeLight'
-                      : 'settings.themeDark',
-                )}
-              </Button>
-            ))}
+
+      {user ? (
+        <div className="mt-5 flex items-center gap-3">
+          <UserAvatar name={fullName} userId={user.id} size={52} />
+          <div className="min-w-0">
+            <p className="truncate text-lg font-semibold">{fullName}</p>
+            {casual !== fullName ? (
+              <p className="truncate text-sm text-muted">
+                {t('settings.goesBy', { name: casual })}
+              </p>
+            ) : null}
+            {user.email ? (
+              <p className="truncate text-sm text-muted">{user.email}</p>
+            ) : (
+              <p className="text-sm text-muted">{t('settings.signedInAs', { name: fullName })}</p>
+            )}
           </div>
-        </Card>
-        <Card>
-          <p className="font-semibold">{t('settings.language')}</p>
-          <div className="mt-3 flex gap-2">
-            <Button variant={i18n.language.startsWith('es') ? 'primary' : 'ghost'} onClick={() => void setLocale('es')}>
-              {t('settings.spanish')}
-            </Button>
-            <Button variant={i18n.language.startsWith('en') ? 'primary' : 'ghost'} onClick={() => void setLocale('en')}>
-              {t('settings.english')}
-            </Button>
+        </div>
+      ) : null}
+
+      <div className="mt-6 grid gap-6">
+        {/* Mobile-only shortcuts — desktop already shows these in the side panel */}
+        <section className="grid gap-2 lg:hidden">
+          <SectionLabel>{t('settings.sectionBrowse')}</SectionLabel>
+          <div className="overflow-hidden rounded-3xl bg-elevated shadow-card">
+            <NavRow to="/pockets" label={t('nav.pockets')} />
+            <Divider />
+            <NavRow to="/categories" label={t('nav.categories')} />
           </div>
-        </Card>
-        <Card>
-          <p className="font-semibold">{t('settings.household')}</p>
-          <p className="mt-1 text-lg">{snapshot?.household?.name}</p>
-          <p className="mt-3 text-sm text-muted">{t('settings.invite')}</p>
-          <p className="font-serif text-3xl tracking-[0.3em]">{snapshot?.household?.inviteCode}</p>
-          <Button variant="ghost" className="mt-3" onClick={() => void copyCode()}>
-            {copied ? t('settings.copied') : t('settings.copy')}
-          </Button>
-          <p className="mt-4 text-sm font-medium">{t('settings.members')}</p>
-          <ul className="mt-1 text-sm text-muted">
-            {snapshot?.memberships.map((m) => (
-              <li key={m.userId}>{m.displayName}</li>
-            ))}
-          </ul>
-        </Card>
-        <Card>
-          <p className="font-semibold">{t('settings.export')}</p>
-          <div className="mt-3 grid gap-2">
+        </section>
+
+        <section className="grid gap-2">
+          <SectionLabel>{t('settings.sectionPrefs')}</SectionLabel>
+          <Card className="grid gap-5">
+            <div>
+              <p className="font-semibold">{t('settings.appearance')}</p>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {(['system', 'light', 'dark'] as const).map((item) => (
+                  <Button
+                    key={item}
+                    variant={theme === item ? 'primary' : 'ghost'}
+                    onClick={() => setTheme(item)}
+                  >
+                    {t(
+                      item === 'system'
+                        ? 'settings.themeSystem'
+                        : item === 'light'
+                          ? 'settings.themeLight'
+                          : 'settings.themeDark',
+                    )}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t border-line pt-5">
+              <p className="font-semibold">{t('settings.language')}</p>
+              <div className="mt-3 flex gap-2">
+                <Button
+                  variant={i18n.language.startsWith('es') ? 'primary' : 'ghost'}
+                  className="flex-1"
+                  onClick={() => void setLocale('es')}
+                >
+                  <span aria-hidden className="mr-1.5">
+                    🇨🇴
+                  </span>
+                  {t('settings.spanish')}
+                </Button>
+                <Button
+                  variant={i18n.language.startsWith('en') ? 'primary' : 'ghost'}
+                  className="flex-1"
+                  onClick={() => void setLocale('en')}
+                >
+                  <span aria-hidden className="mr-1.5">
+                    🇺🇸
+                  </span>
+                  {t('settings.english')}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </section>
+
+        <section className="grid gap-2">
+          <SectionLabel>{t('settings.household')}</SectionLabel>
+          <Card>
+            <p className="text-lg font-semibold">{snapshot?.household?.name}</p>
+            <p className="mt-4 text-sm text-muted">{t('settings.invite')}</p>
+            <p className="mt-1 font-serif text-3xl tracking-[0.3em]">
+              {snapshot?.household?.inviteCode}
+            </p>
+            <Button variant="ghost" className="mt-3" onClick={() => void copyCode()}>
+              {copied ? t('settings.copied') : t('settings.copy')}
+            </Button>
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="text-sm font-medium">{t('settings.members')}</p>
+              <ul className="mt-2 grid gap-1.5">
+                {snapshot?.memberships.map((m) => (
+                  <li key={m.userId} className="flex items-center gap-2 text-sm text-muted">
+                    <UserAvatar name={m.displayName} userId={m.userId} size={24} />
+                    <span>{m.displayName}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+        </section>
+
+        <section className="grid gap-2">
+          <SectionLabel>{t('settings.sectionData')}</SectionLabel>
+          <Card className="grid gap-3">
+            <p className="font-semibold">{t('settings.export')}</p>
             <Button
               variant="ghost"
               onClick={() => {
@@ -158,21 +218,51 @@ export function MoreScreen() {
             </Button>
             <p className="text-sm text-muted">{t('settings.sheetsHint')}</p>
             {sheetsMsg ? <p className="text-sm text-ok">{sheetsMsg}</p> : null}
-          </div>
-        </Card>
-        <Card>
-          <p className="font-semibold">{t('settings.install')}</p>
-          <p className="mt-2 text-sm text-muted">{t('settings.installBody')}</p>
-        </Card>
-        <Link to="/guide" className="block">
-          <Card>
-            <p className="font-semibold">{t('settings.guide')}</p>
           </Card>
-        </Link>
+        </section>
+
+        <section className="grid gap-2">
+          <SectionLabel>{t('settings.sectionHelp')}</SectionLabel>
+          <div className="overflow-hidden rounded-3xl bg-elevated shadow-card">
+            <div className="p-4">
+              <p className="font-semibold">{t('settings.install')}</p>
+              <p className="mt-2 text-sm text-muted">{t('settings.installBody')}</p>
+            </div>
+            <Divider />
+            <NavRow to="/guide" label={t('settings.guide')} />
+          </div>
+        </section>
+
         <Button variant="danger" onClick={() => void signOut()}>
           {t('auth.signOut')}
         </Button>
       </div>
     </div>
+  )
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+      {children}
+    </h2>
+  )
+}
+
+function Divider() {
+  return <div className="border-t border-line" />
+}
+
+function NavRow({ to, label }: { to: string; label: string }) {
+  return (
+    <Link
+      to={to}
+      className="flex min-h-touch items-center justify-between px-4 py-3.5 font-semibold"
+    >
+      <span>{label}</span>
+      <span className="text-muted" aria-hidden>
+        ›
+      </span>
+    </Link>
   )
 }

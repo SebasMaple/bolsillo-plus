@@ -31,10 +31,16 @@ export function fromSnakeHousehold(row: Record<string, string>): Household {
 }
 
 export function toSnakeMembership(row: Membership) {
+  const displayName = row.displayName ?? ''
+  const friendly =
+    row.friendlyName?.trim() ||
+    displayName.trim().split(/\s+/).filter(Boolean)[0] ||
+    displayName
   return {
     household_id: row.householdId,
     user_id: row.userId,
-    display_name: row.displayName,
+    display_name: displayName,
+    friendly_name: friendly,
     locale: row.locale,
     created_at: row.createdAt,
     updated_at: row.updatedAt,
@@ -42,10 +48,16 @@ export function toSnakeMembership(row: Membership) {
 }
 
 export function fromSnakeMembership(row: Record<string, string>): Membership {
+  const displayName = row.display_name ?? ''
+  const friendly =
+    row.friendly_name?.trim() ||
+    displayName.trim().split(/\s+/).filter(Boolean)[0] ||
+    displayName
   return {
     householdId: row.household_id,
     userId: row.user_id,
-    displayName: row.display_name,
+    displayName,
+    friendlyName: friendly,
     locale: (row.locale as Membership['locale']) || 'es',
     createdAt: row.created_at,
     updatedAt: row.updated_at,

@@ -14,7 +14,7 @@ import { db, getMeta, setMeta } from './db'
 import { queueWrite } from './outbox'
 
 export async function loadSnapshot(householdId: string) {
-  const [household, memberships, accounts, cards, pockets, categories, movements] =
+  const [household, membershipsRaw, accounts, cards, pockets, categories, movements] =
     await Promise.all([
       db.households.get(householdId),
       db.memberships.where('householdId').equals(householdId).toArray(),
@@ -24,6 +24,14 @@ export async function loadSnapshot(householdId: string) {
       db.categories.where('householdId').equals(householdId).toArray(),
       db.movements.where('householdId').equals(householdId).toArray(),
     ])
+  const memberships = membershipsRaw.map((m) => {
+    const displayName = m.displayName ?? ''
+    const friendly =
+      m.friendlyName?.trim() ||
+      displayName.trim().split(/\s+/).filter(Boolean)[0] ||
+      displayName
+    return { ...m, displayName, friendlyName: friendly }
+  })
   return {
     household,
     memberships,
@@ -38,6 +46,7 @@ export async function loadSnapshot(householdId: string) {
 export async function createHousehold(input: {
   name: string
   displayName: string
+  friendlyName: string
   locale: 'es' | 'en'
   userId: string
 }): Promise<string> {
@@ -50,10 +59,15 @@ export async function createHousehold(input: {
     createdAt: now,
     updatedAt: now,
   }
+  const friendly =
+    input.friendlyName.trim() ||
+    input.displayName.trim().split(/\s+/).filter(Boolean)[0] ||
+    input.displayName.trim()
   const membership: Membership = {
     householdId: household.id,
     userId: input.userId,
     displayName: input.displayName.trim(),
+    friendlyName: friendly,
     locale: input.locale,
     createdAt: now,
     updatedAt: now,
