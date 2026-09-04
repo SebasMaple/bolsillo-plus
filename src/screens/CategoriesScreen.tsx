@@ -6,6 +6,7 @@ import { Button, Card, Chip, Empty, Field, TextInput } from '../components/ui'
 import { saveCategory } from '../data/repo'
 import { CATEGORY_COLORS, CATEGORY_ICONS, styleForCategory } from '../domain/categoryMeta'
 import { newId, nowIso } from '../domain/ids'
+import { sortByName } from '../domain/sort'
 import type { CategoryKind } from '../domain/types'
 import { useApp } from '../state/AppProvider'
 
@@ -20,9 +21,9 @@ export function CategoriesScreen() {
 
   const rows = useMemo(
     () =>
-      (snapshot?.categories ?? [])
-        .filter((c) => !c.archivedAt && c.kind === kind)
-        .sort((a, b) => a.name.localeCompare(b.name)),
+      sortByName(
+        (snapshot?.categories ?? []).filter((c) => !c.archivedAt && c.kind === kind),
+      ),
     [snapshot?.categories, kind],
   )
 

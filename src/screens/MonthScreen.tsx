@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useMovementSheet } from '../state/movementSheet'
 import { MonthChart, type DayDetail, type DayPoint } from '../components/MonthChart'
+import { MovementRow } from '../components/MovementRow'
 import { Amount, Button, Card, Chip, Empty, Field, Sheet } from '../components/ui'
-import { saveMovement } from '../data/repo'
-import { nowIso } from '../domain/ids'
 import { formatCop } from '../domain/money'
+import { movementTitle } from '../domain/movementLabel'
 import {
   activeFilterCount,
   categorySpendBreakdown,
@@ -25,12 +26,15 @@ import {
   type MonthTypeFilter,
 } from '../domain/monthAnalytics'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
+import { sortByName } from '../domain/sort'
+import type { Movement } from '../domain/types'
 import { useApp } from '../state/AppProvider'
 
 // Timeline + analytics for one month: compare chart, chip filters, voidable list.
 export function MonthScreen() {
   const { t, i18n } = useTranslation()
   const { snapshot } = useApp()
+  const { openEdit } = useMovementSheet()
   const [month, setMonth] = useState(monthKey(zonedYmd()))
   const [filters, setFilters] = useState<MonthFilters>(emptyMonthFilters)
   const [compare, setCompare] = useState<MonthCompareMode>('lastMonth')
@@ -109,9 +113,11 @@ export function MonthScreen() {
       if (!dayDetails[day]) dayDetails[day] = { amount: 0, items: [] }
       const category = snapshot.categories.find((c) => c.id === m.categoryId)
       const account = snapshot.accounts.find((a) => a.id === m.accountId)
-      const label =
-        category?.name ??
-        (m.description.trim() || account?.name || m.type)
+      const label = movementTitle(m, {
+        category: category?.name,
+        account: account?.name,
+        typeLabel: m.type,
+      })
       dayDetails[day].amount += m.amount
       dayDetails[day].items.push({
         id: m.id,
@@ -160,6 +166,16 @@ export function MonthScreen() {
   const incomeDelta = percentDelta(analytics.income, analytics.baseIncome)
   const filterN = activeFilterCount(filters)
   const catMax = analytics.categories[0]?.amount ?? 0
+
+  const dayGroups = useMemo(() => {
+    const map = new Map<string, Movement[]>()
+    for (const m of rows) {
+      const list = map.get(m.occurredOn) ?? []
+      list.push(m)
+      map.set(m.occurredOn, list)
+    }
+    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
+  }, [rows])
 
   const activeChips: { key: keyof MonthFilters; label: string }[] = []
   if (filters.accountId) {
@@ -383,11 +399,19 @@ export function MonthScreen() {
       </div>
 
       {/* Movements */}
-      <div className="mb-2 flex items-baseline justify-between">
+      <div className="mb-3 flex items-center gap-2.5">
         <h2 className="font-semibold">{t('month.movements')}</h2>
-        <span className="text-xs text-muted">
-          {t('month.movementCount', { count: rows.length })}
-        </span>
+        {rows.length > 0 ? (
+          <span
+            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular"
+            style={{
+              color: 'var(--teal)',
+              background: 'color-mix(in srgb, var(--teal) 12%, var(--bg-elevated))',
+            }}
+          >
+            {t('month.movementCount', { count: rows.length })}
+          </span>
+        ) : null}
       </div>
 
       {rows.length === 0 ? (
@@ -397,48 +421,36 @@ export function MonthScreen() {
           body={t(filtered ? 'month.emptyFilteredHint' : 'month.emptyHint')}
         />
       ) : (
-        <div className="grid gap-2">
-          {rows.map((movement) => {
-            const category = snapshot.categories.find((c) => c.id === movement.categoryId)
-            const account = snapshot.accounts.find((a) => a.id === movement.accountId)
-            const whoName = snapshot.memberships.find((m) => m.userId === movement.createdBy)
-              ?.displayName
+        <div className="grid gap-5">
+          {dayGroups.map(([day, movements]) => {
+            const dayLabel = new Intl.DateTimeFormat(i18n.language, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              timeZone: snapshot.household.timezone,
+            }).format(new Date(`${day}T12:00:00Z`))
             return (
-              <Card key={movement.id} className={movement.voidedAt ? 'opacity-50' : ''}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {category?.name ?? account?.name ?? movement.type}
-                      {movement.voidedAt ? ` · ${t('month.voided')}` : ''}
-                    </p>
-                    <p className="text-sm text-muted">
-                      {movement.occurredOn}
-                      {whoName ? ` · ${whoName}` : ''}
-                      {movement.description ? ` · ${movement.description}` : ''}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-serif tabular">
-                    {movement.type === 'income' ? '+' : movement.type === 'expense' ? '−' : ''}
-                    {formatCop(movement.amount)}
-                  </span>
+              <section key={day}>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                  {dayLabel}
+                </h3>
+                <div className="grid gap-2">
+                  {movements.map((movement) => {
+                    const whoName = snapshot.memberships.find((m) => m.userId === movement.createdBy)
+                      ?.displayName
+                    return (
+                      <MovementRow
+                        key={movement.id}
+                        movement={movement}
+                        snapshot={snapshot}
+                        showDate={false}
+                        whoName={whoName}
+                        onClick={() => openEdit(movement)}
+                      />
+                    )
+                  })}
                 </div>
-                {!movement.voidedAt ? (
-                  <button
-                    type="button"
-                    className="mt-2 text-sm text-danger"
-                    onClick={() => {
-                      if (!window.confirm(t('month.voidConfirm'))) return
-                      void saveMovement({
-                        ...movement,
-                        voidedAt: nowIso(),
-                        updatedAt: nowIso(),
-                      })
-                    }}
-                  >
-                    {t('month.void')}
-                  </button>
-                ) : null}
-              </Card>
+              </section>
             )
           })}
         </div>
@@ -452,7 +464,10 @@ export function MonthScreen() {
         accounts={snapshot.accounts.filter((a) => !a.archivedAt).map((a) => [a.id, a.name])}
         cards={snapshot.cards.filter((c) => !c.archivedAt).map((c) => [c.id, c.name])}
         pockets={snapshot.pockets.filter((p) => !p.archivedAt).map((p) => [p.id, p.name])}
-        categories={snapshot.categories.filter((c) => !c.archivedAt).map((c) => [c.id, c.name])}
+        categories={sortByName(snapshot.categories.filter((c) => !c.archivedAt)).map((c) => [
+          c.id,
+          c.name,
+        ])}
         who={snapshot.memberships.map((m) => [m.userId, m.displayName])}
       />
     </div>

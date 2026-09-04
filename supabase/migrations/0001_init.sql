@@ -28,6 +28,7 @@ create table if not exists public.memberships (
   household_id uuid not null references public.households(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   display_name text not null,
+  friendly_name text not null default '',
   locale text not null default 'es',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -39,6 +40,8 @@ create table if not exists public.accounts (
   household_id uuid not null references public.households(id) on delete cascade,
   name text not null,
   type text not null check (type in ('checking', 'savings', 'cash', 'investment', 'loan')),
+  bank text,
+  last_four text,
   opening_balance bigint not null default 0,
   archived_at timestamptz,
   created_at timestamptz not null default now(),
@@ -50,6 +53,8 @@ create table if not exists public.cards (
   household_id uuid not null references public.households(id) on delete cascade,
   name text not null,
   bank text not null default '',
+  brand text,
+  last_four text,
   kind text not null check (kind in ('debit', 'credit')),
   credit_limit bigint,
   min_uses_per_period integer,
@@ -76,6 +81,8 @@ create table if not exists public.categories (
   household_id uuid not null references public.households(id) on delete cascade,
   name text not null,
   kind text not null check (kind in ('income', 'expense')),
+  icon text not null default '',
+  color text not null default '',
   archived_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -125,7 +132,12 @@ create policy pockets_all on public.pockets for all using (is_household_member(h
 create policy categories_all on public.categories for all using (is_household_member(household_id)) with check (is_household_member(household_id));
 create policy movements_all on public.movements for all using (is_household_member(household_id)) with check (is_household_member(household_id));
 
-create or replace function public.join_household(p_code text, p_display_name text, p_locale text default 'es')
+create or replace function public.join_household(
+  p_code text,
+  p_display_name text,
+  p_locale text default 'es',
+  p_friendly_name text default ''
+)
 returns uuid
 language plpgsql
 security definer
@@ -133,6 +145,7 @@ set search_path = public
 as $$
 declare
   hid uuid;
+  casual text;
 begin
   if auth.uid() is null then
     raise exception 'NOT_AUTHENTICATED';
@@ -141,17 +154,25 @@ begin
   if hid is null then
     raise exception 'NOT_FOUND';
   end if;
-  insert into public.memberships (household_id, user_id, display_name, locale)
-  values (hid, auth.uid(), p_display_name, coalesce(p_locale, 'es'))
+
+  casual := nullif(trim(p_friendly_name), '');
+  if casual is null then
+    casual := split_part(trim(p_display_name), ' ', 1);
+  end if;
+
+  insert into public.memberships (household_id, user_id, display_name, friendly_name, locale)
+  values (hid, auth.uid(), trim(p_display_name), casual, coalesce(p_locale, 'es'))
   on conflict (household_id, user_id) do update
     set display_name = excluded.display_name,
+        friendly_name = excluded.friendly_name,
         locale = excluded.locale,
         updated_at = now();
+
   return hid;
 end;
 $$;
 
-grant execute on function public.join_household(text, text, text) to authenticated;
+grant execute on function public.join_household(text, text, text, text) to authenticated;
 grant execute on function public.is_household_member(uuid) to authenticated;
 
 alter publication supabase_realtime add table public.accounts;

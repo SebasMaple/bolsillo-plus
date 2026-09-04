@@ -10,6 +10,8 @@ import type {
 import { TIMEZONE } from '../domain/types'
 import { newId, nowIso, randomInviteCode } from '../domain/ids'
 import { seedCategories } from '../domain/seedCategories'
+import { buildDemoSeed } from '../domain/seedDemoData'
+import { log } from '../lib/log'
 import { db, getMeta, setMeta } from './db'
 import { queueWrite } from './outbox'
 
@@ -92,7 +94,62 @@ export async function createHousehold(input: {
       }
     },
   )
+  // Dev builds get sample accounts/cards/pockets/movements so UI work doesn't need manual setup.
+  if (import.meta.env.DEV) {
+    await applyDemoSeed(household.id, input.userId, categories)
+  }
   return household.id
+}
+
+async function applyDemoSeed(householdId: string, userId: string, categories: Category[]) {
+  const seed = buildDemoSeed({ householdId, userId, categories })
+  await db.transaction(
+    'rw',
+    db.accounts,
+    db.cards,
+    db.pockets,
+    db.movements,
+    db.outbox,
+    async () => {
+      await db.accounts.bulkPut(seed.accounts)
+      await db.cards.bulkPut(seed.cards)
+      await db.pockets.bulkPut(seed.pockets)
+      await db.movements.bulkPut(seed.movements)
+      for (const account of seed.accounts) await queueWrite('accounts', 'upsert', account)
+      for (const card of seed.cards) await queueWrite('cards', 'upsert', card)
+      for (const pocket of seed.pockets) await queueWrite('pockets', 'upsert', pocket)
+      for (const movement of seed.movements) await queueWrite('movements', 'upsert', movement)
+    },
+  )
+  log('db', 'demo seed applied', {
+    accounts: seed.accounts.length,
+    cards: seed.cards.length,
+    pockets: seed.pockets.length,
+    movements: seed.movements.length,
+  })
+}
+
+/**
+ * Replaces accounts/cards/pockets/movements with the demo set (keeps household + categories).
+ * Dev-only helper for resetting sample data without a full wipe.
+ */
+export async function reloadDemoData(householdId: string, userId: string): Promise<void> {
+  const categories = await db.categories.where('householdId').equals(householdId).toArray()
+  await db.transaction(
+    'rw',
+    db.accounts,
+    db.cards,
+    db.pockets,
+    db.movements,
+    db.outbox,
+    async () => {
+      await db.accounts.where('householdId').equals(householdId).delete()
+      await db.cards.where('householdId').equals(householdId).delete()
+      await db.pockets.where('householdId').equals(householdId).delete()
+      await db.movements.where('householdId').equals(householdId).delete()
+    },
+  )
+  await applyDemoSeed(householdId, userId, categories)
 }
 
 export async function joinHouseholdLocal(household: Household, membership: Membership) {

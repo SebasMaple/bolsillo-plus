@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BankPicker } from '../components/BankPicker'
 import { BankMark, CardBrandMark } from '../components/BrandMark'
+import { TrophyIcon } from '../components/TrophyIcon'
 import { Amount, Button, Card, Chip, Field, MoneyInput, Sheet, TextInput } from '../components/ui'
 import { saveAccount, saveCard } from '../data/repo'
 import { CARD_BRANDS, COLOMBIAN_BANKS } from '../domain/banks'
@@ -121,7 +123,22 @@ export function AccountsScreen() {
                           {card.kind === 'credit' ? <CardBrandMark brand={card.brand} /> : null}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold">{card.name}</p>
+                          <p className="flex items-center gap-1.5 font-semibold">
+                            <span className="truncate">{card.name}</span>
+                            {usage.status === 'ok' ? (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                                style={{
+                                  color: 'var(--ok)',
+                                  background: 'color-mix(in srgb, var(--ok) 14%, var(--bg-elevated))',
+                                }}
+                                title={t('accounts.status.ok')}
+                              >
+                                <TrophyIcon size={11} />
+                                {t('accounts.status.ok')}
+                              </span>
+                            ) : null}
+                          </p>
                           <p className="text-sm text-muted">
                             {card.bank}
                             {formatLastFour(card.lastFour)
@@ -524,50 +541,6 @@ function CardForm({
   )
 }
 
-// Bank selector with a curated Colombia list plus a custom "other bank" path.
-function BankPicker({
-  value,
-  custom,
-  onValue,
-  onCustom,
-}: {
-  value: string
-  custom: string
-  onValue: (bank: string) => void
-  onCustom: (name: string) => void
-}) {
-  const { t } = useTranslation()
-  const preview = value === '__other' ? custom : value
-
-  return (
-    <Field label={t('accounts.bank')}>
-      <div className="flex items-center gap-2">
-        {preview ? <BankMark bank={preview} /> : null}
-        <select
-          className={SELECT}
-          value={value}
-          onChange={(e) => onValue(e.target.value)}
-        >
-          <option value="">{t('accounts.bankPlaceholder')}</option>
-          {COLOMBIAN_BANKS.map((item) => (
-            <option key={item.id} value={item.name}>
-              {item.name}
-            </option>
-          ))}
-          <option value="__other">{t('accounts.otherBank')}</option>
-        </select>
-      </div>
-      {value === '__other' ? (
-        <TextInput
-          className="mt-2"
-          value={custom}
-          placeholder={t('accounts.otherBankHint')}
-          onChange={(e) => onCustom(e.target.value)}
-        />
-      ) : null}
-    </Field>
-  )
-}
 
 // Restricts the input to exactly the last four digits shown in the UI.
 function LastFourInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {

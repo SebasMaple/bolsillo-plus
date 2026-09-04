@@ -1,0 +1,204 @@
+import { useTranslation } from 'react-i18next'
+import { styleForCategory } from '../domain/categoryMeta'
+import { formatCop } from '../domain/money'
+import { movementTitle } from '../domain/movementLabel'
+import type { Account, Card as CardEntity, Category, Movement, Pocket, Snapshot } from '../domain/types'
+import { CategoryIcon } from './CategoryIcon'
+
+const TYPE_LABEL: Record<Movement['type'], string> = {
+  expense: 'movement.expense',
+  income: 'movement.income',
+  transfer: 'movement.transfer',
+  pocket_allocate: 'movement.pocket',
+}
+
+const TYPE_ACCENT: Record<Movement['type'], string> = {
+  expense: 'var(--danger)',
+  income: 'var(--ok)',
+  transfer: 'var(--teal)',
+  pocket_allocate: 'var(--gold)',
+}
+
+export function MovementRow({
+  movement,
+  snapshot,
+  onClick,
+  showDate = true,
+  whoName,
+}: {
+  movement: Movement
+  snapshot: Snapshot
+  onClick?: () => void
+  showDate?: boolean
+  whoName?: string | null
+}) {
+  const { t } = useTranslation()
+  const category = snapshot.categories.find((c) => c.id === movement.categoryId)
+  const account = snapshot.accounts.find((a) => a.id === movement.accountId)
+  const toAccount = snapshot.accounts.find((a) => a.id === movement.toAccountId)
+  const card = snapshot.cards.find((c) => c.id === movement.cardId)
+  const pocket = snapshot.pockets.find((p) => p.id === movement.pocketId)
+
+  const concept = movement.description.trim()
+  const title = movementTitle(movement, {
+    category: category?.name,
+    account: account?.name,
+    typeLabel: t(TYPE_LABEL[movement.type]),
+  })
+
+  const subtitle = buildSubtitle({
+    movement,
+    concept,
+    category,
+    account,
+    toAccount,
+    card,
+    pocket,
+    whoName,
+    showDate,
+    t,
+  })
+
+  const isIncome = movement.type === 'income'
+  const isExpense = movement.type === 'expense'
+  const accent = TYPE_ACCENT[movement.type]
+  const voided = Boolean(movement.voidedAt)
+
+  const inner = (
+    <>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <MovementAvatar category={category} accent={accent} type={movement.type} />
+        <div className="min-w-0 flex-1">
+          <p className={`truncate font-medium ${voided ? 'line-through' : ''}`}>
+            {title}
+            {voided ? (
+              <span className="ml-1.5 text-xs font-semibold no-underline text-muted">
+                {t('month.voided')}
+              </span>
+            ) : null}
+          </p>
+          {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
+        </div>
+      </div>
+      <span
+        className={`shrink-0 font-serif tabular ${
+          voided ? 'text-muted' : isIncome ? 'text-ok' : isExpense ? 'text-ink' : 'text-muted'
+        }`}
+      >
+        {isIncome ? '+' : isExpense ? '−' : ''}
+        {formatCop(movement.amount)}
+      </span>
+    </>
+  )
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex w-full items-center justify-between gap-3 rounded-3xl bg-elevated p-4 text-left shadow-card transition-opacity active:opacity-80 ${
+          voided ? 'opacity-55' : ''
+        }`}
+      >
+        {inner}
+      </button>
+    )
+  }
+
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 rounded-3xl bg-elevated p-4 shadow-card ${
+        voided ? 'opacity-55' : ''
+      }`}
+    >
+      {inner}
+    </div>
+  )
+}
+
+function MovementAvatar({
+  category,
+  accent,
+  type,
+}: {
+  category: Category | undefined
+  accent: string
+  type: Movement['type']
+}) {
+  if (category) {
+    const { icon, color } = styleForCategory(category)
+    return (
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+        style={{ background: color }}
+      >
+        <CategoryIcon name={icon} size={16} />
+      </span>
+    )
+  }
+
+  const glyph =
+    type === 'income' ? '↓' : type === 'expense' ? '↑' : type === 'transfer' ? '⇄' : '⊡'
+
+  return (
+    <span
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+      style={{
+        color: accent,
+        background: `color-mix(in srgb, ${accent} 14%, var(--bg-elevated))`,
+      }}
+      aria-hidden
+    >
+      {glyph}
+    </span>
+  )
+}
+
+function buildSubtitle({
+  movement,
+  concept,
+  category,
+  account,
+  toAccount,
+  card,
+  pocket,
+  whoName,
+  showDate,
+  t,
+}: {
+  movement: Movement
+  concept: string
+  category: Category | undefined
+  account: Account | undefined
+  toAccount: Account | undefined
+  card: CardEntity | undefined
+  pocket: Pocket | undefined
+  whoName?: string | null
+  showDate: boolean
+  t: (key: string) => string
+}): string {
+  const parts: string[] = []
+  if (showDate) parts.push(movement.occurredOn)
+  // When concept is the title, show category as context.
+  if (concept && category) parts.push(category.name)
+  if (movement.type === 'transfer') {
+    const from = account?.name
+    const to = toAccount?.name
+    if (from && to) parts.push(`${from} → ${to}`)
+    else if (from || to) parts.push(from ?? to ?? '')
+  } else if (card) {
+    parts.push(card.name)
+  } else if (account) {
+    parts.push(account.name)
+  }
+  if (pocket && movement.type !== 'pocket_allocate') parts.push(pocket.name)
+  if (movement.type === 'pocket_allocate' && pocket) {
+    const dir =
+      movement.allocateDirection === 'out'
+        ? t('movement.allocateOut')
+        : t('movement.allocateIn')
+    parts.push(`${pocket.name} · ${dir}`)
+  }
+  if (whoName) parts.push(whoName)
+  return parts.filter(Boolean).join(' · ')
+}

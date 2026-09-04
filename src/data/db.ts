@@ -78,28 +78,8 @@ export async function deleteMeta(key: string): Promise<void> {
  * Use in dev/testing to start completely fresh without touching DevTools.
  */
 export async function resetAppData(): Promise<void> {
-  await db.transaction(
-    'rw',
-    db.households,
-    db.memberships,
-    db.accounts,
-    db.cards,
-    db.pockets,
-    db.categories,
-    db.movements,
-    db.outbox,
-    db.meta,
-    async () => {
-      await db.households.clear()
-      await db.memberships.clear()
-      await db.accounts.clear()
-      await db.cards.clear()
-      await db.pockets.clear()
-      await db.categories.clear()
-      await db.movements.clear()
-      await db.outbox.clear()
-      await db.meta.clear()
-    },
-  )
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
   localStorage.clear()
 }

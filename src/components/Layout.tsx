@@ -1,10 +1,19 @@
+import { useEffect, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import type { ReactNode } from 'react'
 import { useApp } from '../state/AppProvider'
 import { isCloudEnabled } from '../data/supabase'
 import { fullNameOf } from '../domain/memberName'
 import { CurrentUserChip, UserAvatar } from './UserAvatar'
+
+/** Reset window scroll on every client-side route change. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
 
 export function AppShell({
   onAdd,
@@ -29,6 +38,7 @@ export function AppShell({
 
   return (
     <>
+      <ScrollToTop />
       {/* ── Mobile / tablet layout (< 1024 px) ─────────────────────────────── */}
       <div className="flex min-h-[100dvh] flex-col pt-[var(--safe-top)] lg:hidden">
         {banner}

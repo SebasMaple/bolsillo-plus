@@ -37,15 +37,17 @@ const SEED: Record<Locale, { kind: CategoryKind; name: string; icon: CategoryIco
 
 export function seedCategories(householdId: string, locale: Locale): Category[] {
   const now = nowIso()
-  return SEED[locale].map((row) => ({
-    id: newId(),
-    householdId,
-    name: row.name,
-    kind: row.kind,
-    icon: row.icon,
-    color: colorForName(row.name, row.kind),
-    archivedAt: null,
-    createdAt: now,
-    updatedAt: now,
-  }))
+  return [...SEED[locale]]
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' }))
+    .map((row) => ({
+      id: newId(),
+      householdId,
+      name: row.name,
+      kind: row.kind,
+      icon: row.icon,
+      color: colorForName(row.name, row.kind),
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }))
 }

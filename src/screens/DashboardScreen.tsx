@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useMovementSheet } from '../state/movementSheet'
 import { Amount, Card, Empty } from '../components/ui'
 import { BankMark, CardBrandMark } from '../components/BrandMark'
-import { CategoryIcon } from '../components/CategoryIcon'
+import { MovementRow } from '../components/MovementRow'
 import {
   creditCardBalance,
   monthIncome,
@@ -11,11 +12,10 @@ import {
   netWorth,
   pocketBalance,
 } from '../domain/balances'
-import { styleForCategory } from '../domain/categoryMeta'
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { casualNameOf } from '../domain/memberName'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
-import { formatCop, formatLastFour } from '../domain/money'
+import { formatLastFour } from '../domain/money'
 import { useApp } from '../state/AppProvider'
 
 // Picks a friendlier greeting based on the current local time.
@@ -26,17 +26,11 @@ function greetingKey(): string {
   return 'dashboard.greetingEvening'
 }
 
-const movementTypeLabel: Record<string, string> = {
-  expense: 'movement.expense',
-  income: 'movement.income',
-  transfer: 'movement.transfer',
-  pocket_allocate: 'movement.pocket',
-}
-
 // Main household summary: worth, month stats, cards, pockets, and recent movements.
 export function DashboardScreen() {
   const { t } = useTranslation()
   const { snapshot, user } = useApp()
+  const { openEdit } = useMovementSheet()
   const today = zonedYmd()
   const thisMonth = monthKey(today)
   const lastMonth = addMonths(thisMonth, -1)
@@ -189,45 +183,14 @@ export function DashboardScreen() {
         <Empty title={t('dashboard.empty')} body={t('dashboard.emptyHint')} />
       ) : (
         <div className="grid gap-2">
-          {recent.map((movement) => {
-            const category = snapshot.categories.find((c) => c.id === movement.categoryId)
-            const account = snapshot.accounts.find((a) => a.id === movement.accountId)
-            const label =
-              category?.name ??
-              account?.name ??
-              t(movementTypeLabel[movement.type] ?? movement.type)
-            const isIncome = movement.type === 'income'
-            const isExpense = movement.type === 'expense'
-            return (
-              <Card key={movement.id} className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {category ? (
-                    <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
-                      style={{ background: styleForCategory(category).color }}
-                    >
-                      <CategoryIcon name={styleForCategory(category).icon} size={16} />
-                    </span>
-                  ) : null}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{label}</p>
-                    <p className="truncate text-sm text-muted">
-                      {movement.occurredOn}
-                      {movement.description ? ` · ${movement.description}` : ''}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`shrink-0 font-serif tabular ${
-                    isIncome ? 'text-ok' : isExpense ? 'text-ink' : 'text-muted'
-                  }`}
-                >
-                  {isIncome ? '+' : isExpense ? '−' : ''}
-                  {formatCop(movement.amount)}
-                </span>
-              </Card>
-            )
-          })}
+          {recent.map((movement) => (
+            <MovementRow
+              key={movement.id}
+              movement={movement}
+              snapshot={snapshot}
+              onClick={() => openEdit(movement)}
+            />
+          ))}
         </div>
       )}
     </div>

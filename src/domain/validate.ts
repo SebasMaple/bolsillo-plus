@@ -44,6 +44,10 @@ export function validateMovement(
     if (draft.type === 'expense' && card?.kind === 'credit') {
       return null
     }
+    // Expense/income tagged only to a pocket (envelope spend) is allowed.
+    if (draft.pocketId && !draft.accountId && !draft.cardId) {
+      return null
+    }
     if (!draft.accountId) return 'account'
   }
 

@@ -236,12 +236,14 @@ export function MoneyInput({
   onChange,
   placeholder,
   autoFocus,
+  disabled,
   className = '',
 }: {
   value: string
   onChange: (digits: string) => void
   placeholder?: string
   autoFocus?: boolean
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -249,8 +251,9 @@ export function MoneyInput({
       inputMode="numeric"
       autoComplete="off"
       autoFocus={autoFocus}
+      disabled={disabled}
       placeholder={placeholder}
-      className={`min-h-touch w-full rounded-2xl border border-line bg-elevated px-4 font-serif tabular text-ink outline-none focus:border-teal ${className}`}
+      className={`min-h-touch w-full rounded-2xl border border-line bg-elevated px-4 font-serif tabular text-ink outline-none focus:border-teal disabled:opacity-60 ${className}`}
       value={value ? formatCop(Number(value)) : ''}
       onChange={(e) => onChange(digitsFromInput(e.target.value))}
     />

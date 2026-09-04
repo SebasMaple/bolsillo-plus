@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
 import { supabase } from '../data/supabase'
-import { saveMembership } from '../data/repo'
-import { db, deleteMeta } from '../data/db'
+import { saveMembership, reloadDemoData } from '../data/repo'
+import { db, deleteMeta, resetAppData } from '../data/db'
 import i18n from '../i18n'
 import { useApp } from '../state/AppProvider'
 import type { Locale } from '../domain/types'
@@ -15,10 +15,11 @@ import { casualNameOf, fullNameOf } from '../domain/memberName'
 // Secondary settings area: appearance, language, household info, export, and sign out.
 export function MoreScreen() {
   const { t } = useTranslation()
-  const { snapshot, user, theme, setTheme, refreshAuth } = useApp()
+  const { snapshot, user, theme, setTheme, refreshAuth, householdId } = useApp()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [sheetsMsg, setSheetsMsg] = useState<string | null>(null)
+  const [demoMsg, setDemoMsg] = useState<string | null>(null)
   const me = snapshot?.memberships.find((m) => m.userId === user?.id)
 
   // Updates language locally and mirrors it to the membership when possible.
@@ -218,6 +219,37 @@ export function MoreScreen() {
             </Button>
             <p className="text-sm text-muted">{t('settings.sheetsHint')}</p>
             {sheetsMsg ? <p className="text-sm text-ok">{sheetsMsg}</p> : null}
+            {import.meta.env.DEV ? (
+              <div className="border-t border-line pt-3">
+                <p className="font-semibold text-danger">{t('settings.devTools')}</p>
+                <p className="mt-1 text-sm text-muted">{t('settings.devToolsHint')}</p>
+                {householdId && user ? (
+                  <Button
+                    variant="ghost"
+                    className="mt-3"
+                    onClick={() => {
+                      void reloadDemoData(householdId, user.id).then(() => {
+                        setDemoMsg(t('settings.devDemoDone'))
+                        window.setTimeout(() => setDemoMsg(null), 2000)
+                      })
+                    }}
+                  >
+                    {t('settings.devDemoReload')}
+                  </Button>
+                ) : null}
+                <Button
+                  variant="danger"
+                  className="mt-3"
+                  onClick={() => {
+                    if (!window.confirm(t('settings.devWipeConfirm'))) return
+                    void resetAppData().then(() => window.location.reload())
+                  }}
+                >
+                  {t('settings.devWipe')}
+                </Button>
+                {demoMsg ? <p className="mt-2 text-sm text-ok">{demoMsg}</p> : null}
+              </div>
+            ) : null}
           </Card>
         </section>
 

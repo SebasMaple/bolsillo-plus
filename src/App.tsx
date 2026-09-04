@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/Layout'
 import { MovementSheet } from './components/MovementSheet'
@@ -12,6 +12,7 @@ import { MoreScreen } from './screens/MoreScreen'
 import { PocketsScreen } from './screens/PocketsScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { AppProvider, useApp } from './state/AppProvider'
+import { MovementSheetProvider, useMovementSheet } from './state/movementSheet'
 import { log, logWarn } from './lib/log'
 
 /**
@@ -42,7 +43,6 @@ export default function App() {
  */
 function Router() {
   const { ready, user, snapshot } = useApp()
-  const [sheet, setSheet] = useState(false)
 
   // ── 1. Splash ──────────────────────────────────────────────────────────────
   if (!ready) {
@@ -75,44 +75,52 @@ function Router() {
   })
 
   return (
+    <MovementSheetProvider>
+      <AuthenticatedRoutes hasHousehold={hasHousehold} />
+    </MovementSheetProvider>
+  )
+}
+
+function AuthenticatedRoutes({ hasHousehold }: { hasHousehold: boolean }) {
+  const { user, snapshot } = useApp()
+  const { target, openNew, close } = useMovementSheet()
+
+  // Prefer live movement from snapshot so edits see fresh voidedAt etc.
+  const existing =
+    target && target !== 'new'
+      ? snapshot?.movements.find((m) => m.id === target.id) ?? target
+      : null
+
+  return (
     <>
       <Routes>
         <Route element={<AppShell onAdd={() => {
           if (hasHousehold) {
-            log('router', 'opening MovementSheet')
-            setSheet(true)
+            openNew()
           } else {
             logWarn('router', 'onAdd called but no household yet — ignored')
           }
         }} />}>
-          {/* / shows Onboarding or Dashboard depending on household */}
           <Route path="/"           element={<HomeScreen />} />
-
-          {/* Protected routes – redirect to / if no household yet */}
           <Route path="/month"      element={<RequireHousehold><MonthScreen /></RequireHousehold>} />
           <Route path="/accounts"   element={<RequireHousehold><AccountsScreen /></RequireHousehold>} />
           <Route path="/pockets"    element={<RequireHousehold><PocketsScreen /></RequireHousehold>} />
           <Route path="/categories" element={<RequireHousehold><CategoriesScreen /></RequireHousehold>} />
           <Route path="/more"       element={<RequireHousehold><MoreScreen /></RequireHousehold>} />
-
-          {/* Guide accessible without household */}
-          <Route path="/guide"   element={<GuideScreen />} />
-
-          {/* /welcome and /login while authenticated → home */}
-          <Route path="/welcome" element={<RedirectWithLog to="/" reason="already authenticated" />} />
-          <Route path="/login"   element={<RedirectWithLog to="/" reason="already authenticated" />} />
-
-          {/* Anything else → home */}
-          <Route path="*"        element={<RedirectWithLog to="/" reason="unknown route" />} />
+          <Route path="/guide"      element={<GuideScreen />} />
+          <Route path="/welcome"    element={<RedirectWithLog to="/" reason="already authenticated" />} />
+          <Route path="/login"      element={<RedirectWithLog to="/" reason="already authenticated" />} />
+          <Route path="*"           element={<RedirectWithLog to="/" reason="unknown route" />} />
         </Route>
       </Routes>
 
-      {hasHousehold ? (
+      {hasHousehold && user && snapshot ? (
         <MovementSheet
-          open={sheet}
-          onClose={() => { log('router', 'closing MovementSheet'); setSheet(false) }}
+          open={target != null}
+          onClose={close}
           snapshot={snapshot}
           userId={user.id}
+          existing={existing}
         />
       ) : null}
     </>
