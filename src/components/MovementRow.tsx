@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { styleForCategory } from '../domain/categoryMeta'
+import { formatDayLabel } from '../domain/formatDay'
 import { formatCop } from '../domain/money'
 import { movementTitle } from '../domain/movementLabel'
+import { zonedYmd } from '../domain/periods'
 import type { Account, Card as CardEntity, Category, Movement, Pocket, Snapshot } from '../domain/types'
 import { CategoryIcon } from './CategoryIcon'
 
@@ -25,14 +27,19 @@ export function MovementRow({
   onClick,
   showDate = true,
   whoName,
+  /** When set with accountDelta, amount is signed relative to that account. */
+  forAccountId,
+  accountDelta,
 }: {
   movement: Movement
   snapshot: Snapshot
   onClick?: () => void
   showDate?: boolean
   whoName?: string | null
+  forAccountId?: string
+  accountDelta?: number
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const category = snapshot.categories.find((c) => c.id === movement.categoryId)
   const account = snapshot.accounts.find((a) => a.id === movement.accountId)
   const toAccount = snapshot.accounts.find((a) => a.id === movement.toAccountId)
@@ -46,6 +53,12 @@ export function MovementRow({
     typeLabel: t(TYPE_LABEL[movement.type]),
   })
 
+  const dateLabel = formatDayLabel(movement.occurredOn, {
+    today: zonedYmd(),
+    locale: i18n.language,
+    t,
+  })
+
   const subtitle = buildSubtitle({
     movement,
     concept,
@@ -56,13 +69,32 @@ export function MovementRow({
     pocket,
     whoName,
     showDate,
+    dateLabel,
     t,
+    hideAccountId: forAccountId,
   })
 
   const isIncome = movement.type === 'income'
   const isExpense = movement.type === 'expense'
   const accent = TYPE_ACCENT[movement.type]
   const voided = Boolean(movement.voidedAt)
+  const useAccountDelta = forAccountId != null && accountDelta != null
+  const amountClass = voided
+    ? 'text-muted'
+    : useAccountDelta
+      ? accountDelta > 0
+        ? 'text-ok'
+        : accountDelta < 0
+          ? 'text-ink'
+          : 'text-muted'
+      : isIncome
+        ? 'text-ok'
+        : isExpense
+          ? 'text-ink'
+          : 'text-muted'
+  const amountLabel = useAccountDelta
+    ? `${accountDelta > 0 ? '+' : accountDelta < 0 ? '−' : ''}${formatCop(Math.abs(accountDelta))}`
+    : `${isIncome ? '+' : isExpense ? '−' : ''}${formatCop(movement.amount)}`
 
   const inner = (
     <>
@@ -80,14 +112,7 @@ export function MovementRow({
           {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
         </div>
       </div>
-      <span
-        className={`shrink-0 font-serif tabular ${
-          voided ? 'text-muted' : isIncome ? 'text-ok' : isExpense ? 'text-ink' : 'text-muted'
-        }`}
-      >
-        {isIncome ? '+' : isExpense ? '−' : ''}
-        {formatCop(movement.amount)}
-      </span>
+      <span className={`shrink-0 font-serif tabular ${amountClass}`}>{amountLabel}</span>
     </>
   )
 
@@ -164,7 +189,9 @@ function buildSubtitle({
   pocket,
   whoName,
   showDate,
+  dateLabel,
   t,
+  hideAccountId,
 }: {
   movement: Movement
   concept: string
@@ -175,10 +202,12 @@ function buildSubtitle({
   pocket: Pocket | undefined
   whoName?: string | null
   showDate: boolean
+  dateLabel: string
   t: (key: string) => string
+  hideAccountId?: string
 }): string {
   const parts: string[] = []
-  if (showDate) parts.push(movement.occurredOn)
+  if (showDate) parts.push(dateLabel)
   // When concept is the title, show category as context.
   if (concept && category) parts.push(category.name)
   if (movement.type === 'transfer') {
@@ -188,7 +217,7 @@ function buildSubtitle({
     else if (from || to) parts.push(from ?? to ?? '')
   } else if (card) {
     parts.push(card.name)
-  } else if (account) {
+  } else if (account && account.id !== hideAccountId) {
     parts.push(account.name)
   }
   if (pocket && movement.type !== 'pocket_allocate') parts.push(pocket.name)

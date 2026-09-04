@@ -21,6 +21,27 @@ export function addMonths(yearMonth: string, delta: number): string {
   return `${year}-${month}`
 }
 
+/** Shift a calendar YYYY-MM-DD by whole days (date-only, no timezone). */
+export function addDays(ymd: string, delta: number): string {
+  const [y, m, d] = ymd.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d + delta))
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/** Shift a calendar YYYY-MM-DD by whole months, clamping the day. */
+export function addMonthsYmd(ymd: string, delta: number): string {
+  const [y, m, d] = ymd.split('-').map(Number)
+  const target = new Date(Date.UTC(y, m - 1 + delta, 1))
+  const year = target.getUTCFullYear()
+  const month = target.getUTCMonth()
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  const day = Math.min(d, lastDay)
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
 export function monthBounds(yearMonth: string): { start: string; end: string; lastDay: number } {
   const [y, m] = yearMonth.split('-').map(Number)
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()

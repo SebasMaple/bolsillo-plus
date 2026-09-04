@@ -187,7 +187,26 @@
     "usedPct": "{{pct}}% usado",
     "cardsView": "Vista de tarjetas",
     "viewPlastic": "Como tarjetas",
-    "viewList": "Lista compacta"
+    "viewList": "Lista compacta",
+    "edit": "Editar",
+    "movements": "Movimientos",
+    "periodOpening": "Saldo al inicio",
+    "periodClosing": "Saldo al final",
+    "periodChange": "Cambio",
+    "periodAllHint": "Desde el saldo inicial de la cuenta",
+    "emptyMovements": "Sin movimientos en este periodo",
+    "emptyMovementsHint": "Prueba otro rango o registra un movimiento con +.",
+    "detailMissing": "Cuenta no encontrada",
+    "detailMissingHint": "Puede que la hayan archivado o borrado.",
+    "periods": {
+      "7d": "7 días",
+      "30d": "30 días",
+      "thisMonth": "Este mes",
+      "3m": "3 meses",
+      "6m": "6 meses",
+      "1y": "1 año",
+      "all": "Todo"
+    }
   },
   "pockets": {
     "title": "Bolsillos",
@@ -288,6 +307,13 @@
     "name": "Nombre",
     "ok": "Listo",
     "loading": "Cargando…",
-    "back": "Volver"
+    "back": "Volver",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "tomorrow": "Mañana",
+    "daysAgo_one": "Hace {{count}} día",
+    "daysAgo_other": "Hace {{count}} días",
+    "inDays_one": "En {{count}} día",
+    "inDays_other": "En {{count}} días"
   }
 }

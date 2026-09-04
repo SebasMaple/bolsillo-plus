@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { AccountForm } from '../components/AccountForm'
 import { BankPicker } from '../components/BankPicker'
 import { BankMark, CardBrandMark, CashMark } from '../components/BrandMark'
 import { CardFace, CardListRow, CardsViewToggle } from '../components/CardFace'
 import { Amount, Button, Card, Chip, Field, MoneyInput, Sheet, TextInput } from '../components/ui'
-import { saveAccount, saveCard } from '../data/repo'
+import { saveCard } from '../data/repo'
 import { CARD_BRANDS, COLOMBIAN_BANKS } from '../domain/banks'
 import { accountBalance, creditCardBalance } from '../domain/balances'
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { newId, nowIso } from '../domain/ids'
 import { formatLastFour, parseDigits } from '../domain/money'
 import { zonedYmd } from '../domain/periods'
-import type { Account, AccountType, Card as CardEntity, CardBrand, CardKind } from '../domain/types'
-import { ACCOUNT_TYPES } from '../domain/types'
+import type { Account, Card as CardEntity, CardBrand, CardKind } from '../domain/types'
 import { useCardsView } from '../lib/cardsView'
 import { useApp } from '../state/AppProvider'
 
@@ -29,8 +30,9 @@ function splitBank(name: string | null | undefined): { value: string; custom: st
 // Lists live accounts and cards and opens the same forms for create/edit flows.
 export function AccountsScreen() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { snapshot } = useApp()
-  const [editingAccount, setEditingAccount] = useState<Account | null | 'new'>(null)
+  const [creatingAccount, setCreatingAccount] = useState(false)
   const [editingCard, setEditingCard] = useState<CardEntity | null | 'new'>(null)
   const [cardsView, setCardsView] = useCardsView()
   const today = zonedYmd()
@@ -47,13 +49,13 @@ export function AccountsScreen() {
         <SectionHeading
           title={t('accounts.sectionAccounts')}
           addLabel={t('accounts.addAccount')}
-          onAdd={() => setEditingAccount('new')}
+          onAdd={() => setCreatingAccount(true)}
         />
         {accounts.length === 0 ? (
           <SectionEmpty
             body={t('accounts.emptyAccounts')}
             actionLabel={t('accounts.addAccount')}
-            onAction={() => setEditingAccount('new')}
+            onAction={() => setCreatingAccount(true)}
           />
         ) : (
           <div className="grid gap-2">
@@ -62,7 +64,7 @@ export function AccountsScreen() {
                 key={account.id}
                 type="button"
                 className="text-left"
-                onClick={() => setEditingAccount(account)}
+                onClick={() => navigate(`/accounts/${account.id}`)}
               >
                 <Card className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -175,10 +177,10 @@ export function AccountsScreen() {
       </section>
 
       <AccountForm
-        open={editingAccount != null}
+        open={creatingAccount}
         householdId={snapshot.household.id}
-        existing={editingAccount && editingAccount !== 'new' ? editingAccount : null}
-        onClose={() => setEditingAccount(null)}
+        existing={null}
+        onClose={() => setCreatingAccount(false)}
       />
       <CardForm
         open={editingCard != null}
@@ -251,117 +253,6 @@ function SectionEmpty({
         {actionLabel}
       </Button>
     </div>
-  )
-}
-
-// Reusable sheet for creating or editing a bank account.
-function AccountForm({
-  open,
-  householdId,
-  existing,
-  onClose,
-}: {
-  open: boolean
-  householdId: string
-  existing: Account | null
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const [name, setName] = useState('')
-  const [type, setType] = useState<AccountType>('savings')
-  const [bank, setBank] = useState('')
-  const [customBank, setCustomBank] = useState('')
-  const [lastFour, setLastFour] = useState('')
-  const [opening, setOpening] = useState('')
-
-  useEffect(() => {
-    if (!open) return
-    if (existing) {
-      const split = splitBank(existing.bank)
-      setName(existing.name)
-      setType(existing.type)
-      setBank(split.value)
-      setCustomBank(split.custom)
-      setLastFour(existing.lastFour ?? '')
-      setOpening(existing.openingBalance ? String(existing.openingBalance) : '')
-      return
-    }
-    setName('')
-    setType('savings')
-    setBank('')
-    setCustomBank('')
-    setLastFour('')
-    setOpening('')
-  }, [open, existing])
-
-  const needsBank = type !== 'cash'
-  const resolvedBank = bank === '__other' ? customBank.trim() : bank
-  const canSave = useMemo(() => {
-    if (!name.trim()) return false
-    if (needsBank && !resolvedBank) return false
-    if (needsBank && lastFour.length !== 4) return false
-    return true
-  }, [name, needsBank, resolvedBank, lastFour])
-
-  // Builds the final account payload and upserts it into local storage/cloud outbox.
-  async function save() {
-    if (!canSave) return
-    const now = nowIso()
-    const account: Account = {
-      id: existing?.id ?? newId(),
-      householdId,
-      name: name.trim(),
-      type,
-      bank: needsBank ? resolvedBank : resolvedBank || null,
-      lastFour: needsBank && lastFour.length === 4 ? lastFour : null,
-      openingBalance: parseDigits(opening),
-      archivedAt: existing?.archivedAt ?? null,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    }
-    await saveAccount(account)
-    onClose()
-  }
-
-  return (
-    <Sheet
-      open={open}
-      title={existing ? t('accounts.editAccount') : t('accounts.addAccount')}
-      onClose={onClose}
-    >
-      <form
-        className="grid gap-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void save()
-        }}
-      >
-        <Field label={t('common.name')}>
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          {ACCOUNT_TYPES.map((item) => (
-            <Chip key={item} active={type === item} onClick={() => setType(item)}>
-              {t(`accounts.types.${item}`)}
-            </Chip>
-          ))}
-        </div>
-        {needsBank ? (
-          <BankPicker value={bank} custom={customBank} onValue={setBank} onCustom={setCustomBank} />
-        ) : null}
-        {needsBank ? (
-          <Field label={t('accounts.lastFour')}>
-            <LastFourInput value={lastFour} onChange={setLastFour} />
-          </Field>
-        ) : null}
-        <Field label={t('accounts.opening')}>
-          <MoneyInput value={opening} onChange={setOpening} placeholder="$0" />
-        </Field>
-        <Button className="w-full" type="submit" disabled={!canSave}>
-          {t('common.save')}
-        </Button>
-      </form>
-    </Sheet>
   )
 }
 

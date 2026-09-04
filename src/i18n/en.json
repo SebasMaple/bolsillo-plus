@@ -187,7 +187,26 @@
     "usedPct": "{{pct}}% used",
     "cardsView": "Card layout",
     "viewPlastic": "Card faces",
-    "viewList": "Compact list"
+    "viewList": "Compact list",
+    "edit": "Edit",
+    "movements": "Movements",
+    "periodOpening": "Opening balance",
+    "periodClosing": "Closing balance",
+    "periodChange": "Change",
+    "periodAllHint": "From the account's starting balance",
+    "emptyMovements": "No movements in this period",
+    "emptyMovementsHint": "Try another range, or tap + to add a movement.",
+    "detailMissing": "Account not found",
+    "detailMissingHint": "It may have been archived or removed.",
+    "periods": {
+      "7d": "7 days",
+      "30d": "30 days",
+      "thisMonth": "This month",
+      "3m": "3 months",
+      "6m": "6 months",
+      "1y": "1 year",
+      "all": "All"
+    }
   },
   "pockets": {
     "title": "Pockets",
@@ -288,6 +307,13 @@
     "name": "Name",
     "ok": "Done",
     "loading": "Loading…",
-    "back": "Back"
+    "back": "Back",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "inDays_one": "In {{count}} day",
+    "inDays_other": "In {{count}} days"
   }
 }

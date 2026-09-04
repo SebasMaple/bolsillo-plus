@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/Layout'
 import { MovementSheet } from './components/MovementSheet'
+import { AccountDetailScreen } from './screens/AccountDetailScreen'
 import { AccountsScreen } from './screens/AccountsScreen'
 import { CategoriesScreen } from './screens/CategoriesScreen'
 import { HomeScreen } from './screens/HomeScreen'
@@ -104,6 +105,7 @@ function AuthenticatedRoutes({ hasHousehold }: { hasHousehold: boolean }) {
           <Route path="/"           element={<HomeScreen />} />
           <Route path="/month"      element={<RequireHousehold><MonthScreen /></RequireHousehold>} />
           <Route path="/accounts"   element={<RequireHousehold><AccountsScreen /></RequireHousehold>} />
+          <Route path="/accounts/:accountId" element={<RequireHousehold><AccountDetailScreen /></RequireHousehold>} />
           <Route path="/pockets"    element={<RequireHousehold><PocketsScreen /></RequireHousehold>} />
           <Route path="/categories" element={<RequireHousehold><CategoriesScreen /></RequireHousehold>} />
           <Route path="/more"       element={<RequireHousehold><MoreScreen /></RequireHousehold>} />

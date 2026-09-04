@@ -26,6 +26,7 @@ import {
   type MonthTypeFilter,
 } from '../domain/monthAnalytics'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
+import { formatDayLabel } from '../domain/formatDay'
 import { sortByName } from '../domain/sort'
 import type { Movement } from '../domain/types'
 import { useApp } from '../state/AppProvider'
@@ -424,12 +425,11 @@ export function MonthScreen() {
       ) : (
         <div className="grid gap-5">
           {dayGroups.map(([day, movements]) => {
-            const dayLabel = new Intl.DateTimeFormat(i18n.language, {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              timeZone: timezone,
-            }).format(new Date(`${day}T12:00:00Z`))
+            const dayLabel = formatDayLabel(day, {
+              today: zonedYmd(),
+              locale: i18n.language,
+              t,
+            })
             return (
               <section key={day}>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
