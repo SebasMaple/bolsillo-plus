@@ -55,7 +55,7 @@
     "createAction": "Create household",
     "joinAction": "Join household",
     "householdName": "Household name",
-    "householdPlaceholder": "The Mesa family",
+    "householdPlaceholder": "E.g. The Mesa family",
     "yourName": "Full name",
     "yourNameHint": "E.g. Sebastian Mesa",
     "friendlyName": "Friendly name",
@@ -156,6 +156,8 @@
     "otherBank": "Other",
     "otherBankHint": "Entity name",
     "lastFour": "Last 4 digits",
+    "familiarName": "Familiar name (optional)",
+    "familiarNameHint": "E.g. Payroll, Travel",
     "brand": "Network",
     "brands": {
       "visa": "Visa",
@@ -198,6 +200,11 @@
     "emptyMovementsHint": "Try another range, or tap + to add a movement.",
     "detailMissing": "Account not found",
     "detailMissingHint": "It may have been archived or removed.",
+    "cardDetailMissing": "Card not found",
+    "cardDetailMissingHint": "It may have been archived or removed.",
+    "cardPeriodOpening": "Debt at start",
+    "cardPeriodClosing": "Debt at end",
+    "cardPeriodAllHint": "From the card's starting debt",
     "periods": {
       "7d": "7 days",
       "30d": "30 days",
@@ -262,6 +269,15 @@
     "themeSystem": "Auto",
     "themeLight": "Light",
     "themeDark": "Dark",
+    "themeColors": "Colors",
+    "themeColorsHint": "Each theme has a light and dark look. Use Auto / Light / Dark above to switch.",
+    "paletteForest": "Forest",
+    "paletteCursor": "Cursor",
+    "paletteRose": "Rose",
+    "paletteCrimson": "Crimson",
+    "paletteCoral": "Coral",
+    "paletteWine": "Wine",
+    "paletteRust": "Rust",
     "language": "Language",
     "spanish": "Español",
     "english": "English",
@@ -314,6 +330,7 @@
     "daysAgo_one": "{{count}} day ago",
     "daysAgo_other": "{{count}} days ago",
     "inDays_one": "In {{count}} day",
-    "inDays_other": "In {{count}} days"
+    "inDays_other": "In {{count}} days",
+    "example": "E.g. {{value}}"
   }
 }

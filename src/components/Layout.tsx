@@ -53,7 +53,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onAdd}
-                className="-mt-8 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-teal text-[var(--bg)] shadow-card"
+                className="-mt-8 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--solid)] text-[var(--solid-fg)] shadow-card"
                 aria-label={t('movement.title')}
               >
                 <PlusIcon />
@@ -92,7 +92,7 @@ export function AppShell({
               <SideTab to="/accounts" label={t('nav.accounts')} icon={<AccountsIcon />} />
               <SideTab to="/pockets" label={t('nav.pockets')} icon={<PocketsIcon />} />
               <SideTab to="/categories" label={t('nav.categories')} icon={<CategoriesIcon />} />
-              <SideTab to="/more" label={t('nav.more')} icon={<MoreIcon />} />
+              <SideTab to="/more" label={t('nav.settings')} icon={<SettingsIcon />} />
             </nav>
 
             {/* Add button */}
@@ -100,7 +100,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onAdd}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-teal px-4 py-3 font-semibold text-[var(--bg)] shadow-card transition hover:opacity-90 active:scale-[0.98]"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--solid)] px-4 py-3 font-semibold text-[var(--solid-fg)] shadow-card transition hover:opacity-90 active:scale-[0.98]"
               >
                 <PlusIcon />
                 <span>{t('movement.title')}</span>
@@ -167,9 +167,9 @@ function SideTab({
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+        `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--line)] ${
           isActive
-            ? 'bg-teal text-[var(--bg)]'
+            ? 'bg-[var(--nav-active)] text-[var(--nav-active-fg)]'
             : 'text-muted hover:bg-[var(--bg)] hover:text-ink'
         }`
       }
@@ -249,6 +249,15 @@ function MoreIcon() {
       <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" />
       <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
       <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </Svg>
+  )
+}
+
+function SettingsIcon() {
+  return (
+    <Svg>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
     </Svg>
   )
 }

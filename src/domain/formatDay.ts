@@ -12,7 +12,7 @@ export function calendarDaysBetween(fromYmd: string, toYmd: string): number {
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /**
- * Human day label: Today / Yesterday / N days ago, else a short absolute date.
+ * Human day label: “Yesterday · Sep 3” for recent days, else a short absolute date.
  * Uses date-only YYYY-MM-DD math in the app timezone for “today”.
  */
 export function formatDayLabel(
@@ -30,25 +30,51 @@ export function formatDayLabel(
     relativeMaxDays?: number
   },
 ): string {
+  const absolute = formatAbsoluteDay(ymd, locale, today)
+  const relative = relativeDayName(ymd, today, t, relativeMaxDays)
+  if (!relative) return absolute
+  return `${relative} · ${formatCompactDay(ymd, locale, today)}`
+}
+
+function relativeDayName(
+  ymd: string,
+  today: string,
+  t: Translate,
+  relativeMaxDays: number,
+): string | null {
   const delta = calendarDaysBetween(ymd, today)
   if (delta === 0) return t('common.today')
   if (delta === 1) return t('common.yesterday')
   if (delta === -1) return t('common.tomorrow')
   if (delta > 1 && delta <= relativeMaxDays) return t('common.daysAgo', { count: delta })
   if (delta < -1 && -delta <= relativeMaxDays) return t('common.inDays', { count: -delta })
-  return formatAbsoluteDay(ymd, locale)
+  return null
 }
 
-export function formatAbsoluteDay(ymd: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
+/** Day + month (and year when it differs from today). Paired with relative names. */
+export function formatCompactDay(ymd: string, locale: string, today: string = zonedYmd()): string {
+  const opts: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }
+  if (ymd.slice(0, 4) !== today.slice(0, 4)) opts.year = 'numeric'
+  return new Intl.DateTimeFormat(locale, opts).format(new Date(`${ymd}T12:00:00Z`))
+}
+
+/** Weekday + day + month for dates outside the relative window. */
+export function formatAbsoluteDay(ymd: string, locale: string, today: string = zonedYmd()): string {
+  const opts: Intl.DateTimeFormatOptions = {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
-  }).format(new Date(`${ymd}T12:00:00Z`))
+  }
+  if (ymd.slice(0, 4) !== today.slice(0, 4)) opts.year = 'numeric'
+  return new Intl.DateTimeFormat(locale, opts).format(new Date(`${ymd}T12:00:00Z`))
 }
 
-/** Prefer relative when recent; always safe for range endpoints. */
+/** Prefer relative+date when recent; always safe for range endpoints. */
 export function formatDayRangeLabel(
   start: string | null,
   end: string,

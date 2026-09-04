@@ -21,11 +21,13 @@ describe('formatDayLabel', () => {
     return key
   }
 
-  it('uses relative labels for recent days', () => {
-    expect(formatDayLabel('2026-09-04', { today, locale: 'en', t })).toBe('Today')
-    expect(formatDayLabel('2026-09-03', { today, locale: 'en', t })).toBe('Yesterday')
-    expect(formatDayLabel('2026-09-02', { today, locale: 'en', t })).toBe('2 days ago')
-    expect(formatDayLabel('2026-09-05', { today, locale: 'en', t })).toBe('Tomorrow')
+  it('pairs relative names with the calendar date', () => {
+    expect(formatDayLabel('2026-09-04', { today, locale: 'en', t })).toMatch(/^Today · /)
+    expect(formatDayLabel('2026-09-04', { today, locale: 'en', t })).toMatch(/4/)
+    expect(formatDayLabel('2026-09-03', { today, locale: 'en', t })).toMatch(/^Yesterday · /)
+    expect(formatDayLabel('2026-09-03', { today, locale: 'en', t })).toMatch(/3/)
+    expect(formatDayLabel('2026-09-02', { today, locale: 'en', t })).toMatch(/^2 days ago · /)
+    expect(formatDayLabel('2026-09-05', { today, locale: 'en', t })).toMatch(/^Tomorrow · /)
   })
 
   it('falls back to absolute dates past the relative window', () => {
@@ -36,6 +38,7 @@ describe('formatDayLabel', () => {
       relativeMaxDays: 13,
     })
     expect(label).not.toContain('ago')
+    expect(label).not.toContain('·')
     expect(label.toLowerCase()).toMatch(/aug/)
   })
 })

@@ -11,6 +11,33 @@
     <meta name="apple-mobile-web-app-title" content="Bolsillo+" />
     <meta name="description" content="Finanzas del hogar, juntas." />
     <title>Bolsillo+</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('theme') || 'system'
+          var palette = localStorage.getItem('themePalette') || 'forest'
+          var known = {
+            forest: { light: '#0e5c55', dark: '#121916' },
+            cursor: { light: '#171717', dark: '#0a0a0a' },
+            rose: { light: '#c2185b', dark: '#160e12' },
+            crimson: { light: '#b91c1c', dark: '#160a0a' },
+            coral: { light: '#c2410c', dark: '#160e0a' },
+            wine: { light: '#7f1d3a', dark: '#12080e' },
+            rust: { light: '#9a3412', dark: '#140c08' },
+          }
+          if (palette === 'ocean') palette = 'cursor'
+          else if (palette === 'ember') palette = 'rose'
+          else if (!known[palette]) palette = 'forest'
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          document.documentElement.dataset.palette = palette
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', known[palette][dark ? 'dark' : 'light'])
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

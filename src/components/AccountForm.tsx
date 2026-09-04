@@ -4,6 +4,7 @@ import { BankPicker } from './BankPicker'
 import { Button, Chip, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { saveAccount } from '../data/repo'
 import { COLOMBIAN_BANKS } from '../domain/banks'
+import { defaultAccountName, resolveEntityName } from '../domain/entityName'
 import { newId, nowIso } from '../domain/ids'
 import { parseDigits } from '../domain/money'
 import type { Account, AccountType } from '../domain/types'
@@ -29,7 +30,7 @@ export function AccountForm({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const [name, setName] = useState('')
+  const [familiarName, setFamiliarName] = useState('')
   const [type, setType] = useState<AccountType>('savings')
   const [bank, setBank] = useState('')
   const [customBank, setCustomBank] = useState('')
@@ -40,7 +41,13 @@ export function AccountForm({
     if (!open) return
     if (existing) {
       const split = splitBank(existing.bank)
-      setName(existing.name)
+      const auto = defaultAccountName({
+        type: existing.type,
+        bank: existing.bank,
+        lastFour: existing.lastFour,
+        typeLabel: t(`accounts.types.${existing.type}`),
+      })
+      setFamiliarName(existing.name === auto ? '' : existing.name)
       setType(existing.type)
       setBank(split.value)
       setCustomBank(split.custom)
@@ -48,22 +55,31 @@ export function AccountForm({
       setOpening(existing.openingBalance ? String(existing.openingBalance) : '')
       return
     }
-    setName('')
+    setFamiliarName('')
     setType('savings')
     setBank('')
     setCustomBank('')
     setLastFour('')
     setOpening('')
-  }, [open, existing])
+  }, [open, existing, t])
 
   const needsBank = type !== 'cash'
   const resolvedBank = bank === '__other' ? customBank.trim() : bank
+  const autoName = useMemo(
+    () =>
+      defaultAccountName({
+        type,
+        bank: needsBank ? resolvedBank : resolvedBank || null,
+        lastFour: needsBank ? lastFour : null,
+        typeLabel: t(`accounts.types.${type}`),
+      }),
+    [type, needsBank, resolvedBank, lastFour, t],
+  )
   const canSave = useMemo(() => {
-    if (!name.trim()) return false
     if (needsBank && !resolvedBank) return false
     if (needsBank && lastFour.length !== 4) return false
     return true
-  }, [name, needsBank, resolvedBank, lastFour])
+  }, [needsBank, resolvedBank, lastFour])
 
   async function save() {
     if (!canSave) return
@@ -71,7 +87,7 @@ export function AccountForm({
     const account: Account = {
       id: existing?.id ?? newId(),
       householdId,
-      name: name.trim(),
+      name: resolveEntityName(familiarName, autoName),
       type,
       bank: needsBank ? resolvedBank : resolvedBank || null,
       lastFour: needsBank && lastFour.length === 4 ? lastFour : null,
@@ -97,9 +113,6 @@ export function AccountForm({
           void save()
         }}
       >
-        <Field label={t('common.name')}>
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
         <div className="flex flex-wrap gap-2">
           {ACCOUNT_TYPES.map((item) => (
             <Chip key={item} active={type === item} onClick={() => setType(item)}>
@@ -118,6 +131,17 @@ export function AccountForm({
         <Field label={t('accounts.opening')}>
           <MoneyInput value={opening} onChange={setOpening} placeholder="$0" />
         </Field>
+        <Field label={t('accounts.familiarName')}>
+          <TextInput
+            value={familiarName}
+            placeholder={
+              autoName
+                ? t('common.example', { value: autoName })
+                : t('accounts.familiarNameHint')
+            }
+            onChange={(e) => setFamiliarName(e.target.value)}
+          />
+        </Field>
         <Button className="w-full" type="submit" disabled={!canSave}>
           {t('common.save')}
         </Button>
@@ -127,12 +151,13 @@ export function AccountForm({
 }
 
 function LastFourInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation()
   return (
     <TextInput
       inputMode="numeric"
       autoComplete="off"
       maxLength={4}
-      placeholder="1234"
+      placeholder={t('common.example', { value: '1234' })}
       className="font-serif tracking-[0.3em]"
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))}

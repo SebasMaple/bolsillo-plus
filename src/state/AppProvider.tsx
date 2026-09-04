@@ -13,10 +13,19 @@ import { loadSnapshot } from '../data/repo'
 import { supabase } from '../data/supabase'
 import { bindSyncListeners, flushOutbox, pullHousehold, startRealtime } from '../data/sync'
 import type { Snapshot } from '../domain/types'
+import {
+  DEFAULT_THEME_MODE,
+  DEFAULT_THEME_PALETTE,
+  isThemeMode,
+  migrateThemePalette,
+  resolveDark,
+  themeColorFor,
+  type ThemeMode,
+  type ThemePalette,
+} from '../domain/theme'
 import i18n from '../i18n'
 import { log, logError, logWarn } from '../lib/log'
 
-type ThemePref = 'system' | 'light' | 'dark'
 type AuthUser = { id: string; email?: string }
 
 interface AppState {
@@ -26,21 +35,22 @@ interface AppState {
   user: AuthUser | null
   householdId: string | undefined
   snapshot: Snapshot | null
-  theme: ThemePref
-  setTheme: (theme: ThemePref) => void
+  theme: ThemeMode
+  setTheme: (theme: ThemeMode) => void
+  palette: ThemePalette
+  setPalette: (palette: ThemePalette) => void
   refreshAuth: () => Promise<void>
 }
 
 const Ctx = createContext<AppState | null>(null)
 
-function applyTheme(pref: ThemePref) {
-  const dark =
-    pref === 'dark' ||
-    (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  const color = dark ? '#121916' : '#0E5C55'
+function applyTheme(mode: ThemeMode, palette: ThemePalette) {
+  const dark = resolveDark(mode)
+  const root = document.documentElement
+  root.dataset.theme = dark ? 'dark' : 'light'
+  root.dataset.palette = palette
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', color)
+  if (meta) meta.setAttribute('content', themeColorFor(mode, palette))
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -49,7 +59,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(
     typeof navigator === 'undefined' ? true : navigator.onLine,
   )
-  const [theme, setThemeState] = useState<ThemePref>('system')
+  const [theme, setThemeState] = useState<ThemeMode>(DEFAULT_THEME_MODE)
+  const [palette, setPaletteState] = useState<ThemePalette>(DEFAULT_THEME_PALETTE)
 
   // Live queries – re-run automatically when IndexedDB changes.
   const householdId = useLiveQuery(async () => (await db.meta.get('householdId'))?.value)
@@ -129,9 +140,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     log('auth', 'AppProvider mounted — bootstrapping')
     bindSyncListeners()
-    const pref = (localStorage.getItem('theme') as ThemePref | null) ?? 'system'
-    setThemeState(pref)
-    applyTheme(pref)
+    const storedMode = localStorage.getItem('theme')
+    const storedPalette = localStorage.getItem('themePalette')
+    const mode = isThemeMode(storedMode) ? storedMode : DEFAULT_THEME_MODE
+    const nextPalette = migrateThemePalette(storedPalette)
+    if (storedPalette !== nextPalette) localStorage.setItem('themePalette', nextPalette)
+    setThemeState(mode)
+    setPaletteState(nextPalette)
     void refreshAuth()
 
     const { data } = supabase?.auth.onAuthStateChange((event) => {
@@ -163,25 +178,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void flushOutbox().then(() => log('sync', 'outbox flushed'))
   }, [householdId])
 
-  // Keep theme in sync with system preference when set to 'system'.
-  const setTheme = useCallback((pref: ThemePref) => {
-    log('auth', `theme changed to: ${pref}`)
-    localStorage.setItem('theme', pref)
-    setThemeState(pref)
-    applyTheme(pref)
+  const setTheme = useCallback((mode: ThemeMode) => {
+    log('auth', `theme mode changed to: ${mode}`)
+    localStorage.setItem('theme', mode)
+    setThemeState(mode)
   }, [])
 
+  const setPalette = useCallback((next: ThemePalette) => {
+    log('auth', `theme palette changed to: ${next}`)
+    localStorage.setItem('themePalette', next)
+    setPaletteState(next)
+  }, [])
+
+  // Apply CSS vars + browser chrome whenever mode or palette changes.
+  useEffect(() => {
+    applyTheme(theme, palette)
+  }, [theme, palette])
+
+  // Keep theme in sync with system preference when set to 'system'.
   useEffect(() => {
     if (theme !== 'system') return
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyTheme('system')
+    const onChange = () => applyTheme('system', palette)
     if (mq.addEventListener) mq.addEventListener('change', onChange)
     else mq.addListener(onChange)
     return () => {
       if (mq.removeEventListener) mq.removeEventListener('change', onChange)
       else mq.removeListener(onChange)
     }
-  }, [theme])
+  }, [theme, palette])
 
   const value = useMemo<AppState>(
     () => ({
@@ -193,9 +218,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       snapshot: snapshot ?? null,
       theme,
       setTheme,
+      palette,
+      setPalette,
       refreshAuth,
     }),
-    [ready, online, pending, user, householdId, snapshot, theme, setTheme, refreshAuth],
+    [
+      ready,
+      online,
+      pending,
+      user,
+      householdId,
+      snapshot,
+      theme,
+      setTheme,
+      palette,
+      setPalette,
+      refreshAuth,
+    ],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

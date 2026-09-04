@@ -63,10 +63,13 @@ export function DashboardScreen() {
       </p>
       <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
 
-      <Card className="mt-4 bg-teal text-[var(--bg)] shadow-none">
+      <Card className="mt-4 bg-[var(--solid)] text-[var(--solid-fg)] shadow-none">
         <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
         <Amount value={worth.net} className="mt-1 block text-5xl" />
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-4">
+        <div
+          className="mt-4 grid grid-cols-2 gap-3 border-t pt-4"
+          style={{ borderColor: 'color-mix(in srgb, var(--solid-fg) 20%, transparent)' }}
+        >
           <div>
             <p className="text-xs opacity-75">{t('dashboard.assets')}</p>
             <Amount value={worth.assets} className="text-lg" />

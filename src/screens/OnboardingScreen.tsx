@@ -140,7 +140,11 @@ export function OnboardingScreen() {
               <TextInput
                 autoFocus
                 value={displayName}
-                placeholder={emailHint || t('onboarding.yourNameHint')}
+                placeholder={
+                  emailHint
+                    ? t('common.example', { value: emailHint })
+                    : t('onboarding.yourNameHint')
+                }
                 onChange={(e) => {
                   const next = e.target.value
                   setDisplayName(next)

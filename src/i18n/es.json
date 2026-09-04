@@ -55,7 +55,7 @@
     "createAction": "Crear hogar",
     "joinAction": "Unirme al hogar",
     "householdName": "Nombre del hogar",
-    "householdPlaceholder": "Familia Mesa",
+    "householdPlaceholder": "Ej: Familia Mesa",
     "yourName": "Nombre completo",
     "yourNameHint": "Ej: Sebastián Mesa",
     "friendlyName": "Nombre corto",
@@ -156,6 +156,8 @@
     "otherBank": "Otro",
     "otherBankHint": "Nombre de la entidad",
     "lastFour": "Últimos 4 dígitos",
+    "familiarName": "Nombre familiar (opcional)",
+    "familiarNameHint": "Ej: Nómina, Viajes",
     "brand": "Franquicia",
     "brands": {
       "visa": "Visa",
@@ -198,6 +200,11 @@
     "emptyMovementsHint": "Prueba otro rango o registra un movimiento con +.",
     "detailMissing": "Cuenta no encontrada",
     "detailMissingHint": "Puede que la hayan archivado o borrado.",
+    "cardDetailMissing": "Tarjeta no encontrada",
+    "cardDetailMissingHint": "Puede que la hayan archivado o borrado.",
+    "cardPeriodOpening": "Deuda al inicio",
+    "cardPeriodClosing": "Deuda al final",
+    "cardPeriodAllHint": "Desde la deuda inicial de la tarjeta",
     "periods": {
       "7d": "7 días",
       "30d": "30 días",
@@ -262,6 +269,15 @@
     "themeSystem": "Auto",
     "themeLight": "Claro",
     "themeDark": "Oscuro",
+    "themeColors": "Colores",
+    "themeColorsHint": "Cada tema tiene versión clara y oscura. Usa Auto / Claro / Oscuro arriba para cambiar.",
+    "paletteForest": "Bosque",
+    "paletteCursor": "Cursor",
+    "paletteRose": "Rosa",
+    "paletteCrimson": "Carmesí",
+    "paletteCoral": "Coral",
+    "paletteWine": "Vino",
+    "paletteRust": "Óxido",
     "language": "Idioma",
     "spanish": "Español",
     "english": "English",
@@ -314,6 +330,7 @@
     "daysAgo_one": "Hace {{count}} día",
     "daysAgo_other": "Hace {{count}} días",
     "inDays_one": "En {{count}} día",
-    "inDays_other": "En {{count}} días"
+    "inDays_other": "En {{count}} días",
+    "example": "Ej: {{value}}"
   }
 }

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AccountForm } from '../components/AccountForm'
 import { BankMark, CashMark } from '../components/BrandMark'
+import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { Amount, Card, Chip, Empty } from '../components/ui'
@@ -131,21 +132,23 @@ export function AccountDetailScreen() {
       {rows.length === 0 ? (
         <Empty title={t('accounts.emptyMovements')} body={t('accounts.emptyMovementsHint')} />
       ) : (
-        <div className="grid gap-2">
-          {rows.map((movement) => {
+        <MovementDayGroups
+          movements={rows}
+          renderRow={(movement) => {
             const delta = movementDeltaForAccount(movement, account.id, snapshot.cards)
             return (
               <MovementRow
                 key={movement.id}
                 movement={movement}
                 snapshot={snapshot}
+                showDate={false}
                 forAccountId={account.id}
                 accountDelta={delta}
                 onClick={() => openEdit(movement)}
               />
             )
-          })}
-        </div>
+          }}
+        />
       )}
 
       <AccountForm

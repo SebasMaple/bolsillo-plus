@@ -9,13 +9,19 @@ import { db, deleteMeta, resetAppData } from '../data/db'
 import i18n from '../i18n'
 import { useApp } from '../state/AppProvider'
 import type { Locale } from '../domain/types'
+import {
+  THEME_PALETTES,
+  THEME_SWATCHES,
+  type ThemePalette,
+} from '../domain/theme'
 import { nowIso } from '../domain/ids'
 import { casualNameOf, fullNameOf } from '../domain/memberName'
 
 // Secondary settings area: appearance, language, household info, export, and sign out.
 export function MoreScreen() {
   const { t } = useTranslation()
-  const { snapshot, user, theme, setTheme, refreshAuth, householdId } = useApp()
+  const { snapshot, user, theme, setTheme, palette, setPalette, refreshAuth, householdId } =
+    useApp()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [sheetsMsg, setSheetsMsg] = useState<string | null>(null)
@@ -64,7 +70,8 @@ export function MoreScreen() {
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <h1 className="font-serif text-3xl">{t('nav.more')}</h1>
+      <h1 className="font-serif text-3xl lg:hidden">{t('nav.more')}</h1>
+      <h1 className="hidden font-serif text-3xl lg:block">{t('nav.settings')}</h1>
 
       {user ? (
         <div className="mt-5 flex items-center gap-3">
@@ -106,7 +113,11 @@ export function MoreScreen() {
                   <Button
                     key={item}
                     variant={theme === item ? 'primary' : 'ghost'}
-                    onClick={() => setTheme(item)}
+                    onClick={() => {
+                      setTheme(item)
+                      // Auto always uses Forest for both OS light and dark.
+                      if (item === 'system') setPalette('forest')
+                    }}
                   >
                     {t(
                       item === 'system'
@@ -116,6 +127,20 @@ export function MoreScreen() {
                           : 'settings.themeDark',
                     )}
                   </Button>
+                ))}
+              </div>
+
+              <p className="mt-5 font-semibold">{t('settings.themeColors')}</p>
+              <p className="mt-1 text-sm text-muted">{t('settings.themeColorsHint')}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                {THEME_PALETTES.map((id) => (
+                  <PaletteSwatch
+                    key={id}
+                    id={id}
+                    selected={palette === id}
+                    label={t(PALETTE_LABEL_KEY[id])}
+                    onSelect={() => setPalette(id)}
+                  />
                 ))}
               </div>
             </div>
@@ -283,6 +308,63 @@ function SectionLabel({ children }: { children: ReactNode }) {
 
 function Divider() {
   return <div className="border-t border-line" />
+}
+
+const PALETTE_LABEL_KEY: Record<ThemePalette, string> = {
+  forest: 'settings.paletteForest',
+  cursor: 'settings.paletteCursor',
+  rose: 'settings.paletteRose',
+  crimson: 'settings.paletteCrimson',
+  coral: 'settings.paletteCoral',
+  wine: 'settings.paletteWine',
+  rust: 'settings.paletteRust',
+}
+
+function PaletteSwatch({
+  id,
+  selected,
+  label,
+  onSelect,
+}: {
+  id: ThemePalette
+  selected: boolean
+  label: string
+  onSelect: () => void
+}) {
+  const { light, dark } = THEME_SWATCHES[id]
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      aria-label={label}
+      className={[
+        'flex flex-col gap-2 rounded-2xl border-2 p-2 text-left transition active:scale-[0.98]',
+        selected ? 'border-teal' : 'border-line',
+      ].join(' ')}
+      style={
+        selected
+          ? { background: 'color-mix(in srgb, var(--teal) 10%, var(--bg-elevated))' }
+          : { background: 'var(--bg-elevated)' }
+      }
+    >
+      <span className="flex h-12 overflow-hidden rounded-xl border border-line" aria-hidden>
+        <span className="relative flex w-1/2 flex-col" style={{ background: light.bg }}>
+          <span
+            className="mt-auto h-3 w-full"
+            style={{ background: light.accent }}
+          />
+        </span>
+        <span className="relative flex w-1/2 flex-col" style={{ background: dark.bg }}>
+          <span
+            className="mt-auto h-3 w-full"
+            style={{ background: dark.accent }}
+          />
+        </span>
+      </span>
+      <span className="px-0.5 text-xs font-semibold text-ink">{label}</span>
+    </button>
+  )
 }
 
 function NavRow({ to, label }: { to: string; label: string }) {

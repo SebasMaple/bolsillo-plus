@@ -9,7 +9,7 @@ export function Button({
   variant?: 'primary' | 'ghost' | 'danger' | 'gold' | 'ok'
 }) {
   const styles: Record<string, string> = {
-    primary: 'bg-teal text-[var(--bg)] shadow-card disabled:opacity-50',
+    primary: 'bg-[var(--solid)] text-[var(--solid-fg)] shadow-card disabled:opacity-50',
     ghost: 'bg-elevated text-ink border border-line',
     danger: 'bg-danger text-white disabled:opacity-50',
     gold: 'bg-gold text-[#1c2421] disabled:opacity-50',
@@ -56,7 +56,7 @@ export function Chip({
   children,
   onClick,
   className = '',
-  activeClassName = 'border-transparent bg-teal text-[var(--bg)]',
+  activeClassName = 'border-transparent bg-[var(--solid)] text-[var(--solid-fg)]',
   idleClassName = 'border border-line bg-elevated text-ink',
 }: {
   active?: boolean

@@ -30,6 +30,9 @@ export function MovementRow({
   /** When set with accountDelta, amount is signed relative to that account. */
   forAccountId,
   accountDelta,
+  /** When set with cardDelta, amount is signed relative to credit-card debt. */
+  forCardId,
+  cardDelta,
 }: {
   movement: Movement
   snapshot: Snapshot
@@ -38,6 +41,8 @@ export function MovementRow({
   whoName?: string | null
   forAccountId?: string
   accountDelta?: number
+  forCardId?: string
+  cardDelta?: number
 }) {
   const { t, i18n } = useTranslation()
   const category = snapshot.categories.find((c) => c.id === movement.categoryId)
@@ -72,28 +77,39 @@ export function MovementRow({
     dateLabel,
     t,
     hideAccountId: forAccountId,
+    hideCardId: forCardId,
   })
 
   const isIncome = movement.type === 'income'
   const isExpense = movement.type === 'expense'
   const accent = TYPE_ACCENT[movement.type]
   const voided = Boolean(movement.voidedAt)
-  const useAccountDelta = forAccountId != null && accountDelta != null
+  const signedDelta =
+    forCardId != null && cardDelta != null
+      ? cardDelta
+      : forAccountId != null && accountDelta != null
+        ? accountDelta
+        : null
+  const useSignedDelta = signedDelta != null
   const amountClass = voided
     ? 'text-muted'
-    : useAccountDelta
-      ? accountDelta > 0
-        ? 'text-ok'
-        : accountDelta < 0
-          ? 'text-ink'
+    : useSignedDelta
+      ? signedDelta > 0
+        ? forCardId
+          ? 'text-danger'
+          : 'text-ok'
+        : signedDelta < 0
+          ? forCardId
+            ? 'text-ok'
+            : 'text-danger'
           : 'text-muted'
       : isIncome
         ? 'text-ok'
         : isExpense
-          ? 'text-ink'
+          ? 'text-danger'
           : 'text-muted'
-  const amountLabel = useAccountDelta
-    ? `${accountDelta > 0 ? '+' : accountDelta < 0 ? '−' : ''}${formatCop(Math.abs(accountDelta))}`
+  const amountLabel = useSignedDelta
+    ? `${signedDelta > 0 ? '+' : signedDelta < 0 ? '−' : ''}${formatCop(Math.abs(signedDelta))}`
     : `${isIncome ? '+' : isExpense ? '−' : ''}${formatCop(movement.amount)}`
 
   const inner = (
@@ -192,6 +208,7 @@ function buildSubtitle({
   dateLabel,
   t,
   hideAccountId,
+  hideCardId,
 }: {
   movement: Movement
   concept: string
@@ -205,6 +222,7 @@ function buildSubtitle({
   dateLabel: string
   t: (key: string) => string
   hideAccountId?: string
+  hideCardId?: string
 }): string {
   const parts: string[] = []
   if (showDate) parts.push(dateLabel)
@@ -215,7 +233,7 @@ function buildSubtitle({
     const to = toAccount?.name
     if (from && to) parts.push(`${from} → ${to}`)
     else if (from || to) parts.push(from ?? to ?? '')
-  } else if (card) {
+  } else if (card && card.id !== hideCardId) {
     parts.push(card.name)
   } else if (account && account.id !== hideAccountId) {
     parts.push(account.name)
