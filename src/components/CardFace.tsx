@@ -2,11 +2,12 @@ import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { cardFaceGradient, BankMark, CardBrandMark } from './BrandMark'
 import { DetailChevron } from './DetailChevron'
+import { OwnerBadge } from './OwnerBadge'
 import { TrophyIcon } from './TrophyIcon'
 import { Amount, Card } from './ui'
 import { formatLastFour } from '../domain/money'
 import type { CardsView } from '../lib/cardsView'
-import type { CardBrand, CardKind } from '../domain/types'
+import type { CardBrand, CardKind, Membership } from '../domain/types'
 
 type UsageInfo = {
   uses: number
@@ -32,6 +33,8 @@ export function CardFace({
   creditLimit,
   usage,
   detailChevron = false,
+  ownerUserId,
+  memberships,
 }: {
   name: string
   bank: string
@@ -43,6 +46,8 @@ export function CardFace({
   creditLimit?: number | null
   usage: UsageInfo | null
   detailChevron?: boolean
+  ownerUserId?: string | null
+  memberships?: Membership[]
 }) {
   const { t } = useTranslation()
   const { start, mid, end, midStop, endStop, veil } = cardFaceGradient(bank)
@@ -114,9 +119,21 @@ export function CardFace({
 
         <div className="mt-2 flex min-w-0 items-end justify-between gap-2 sm:mt-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold leading-tight text-white sm:text-base">
-              {name}
-            </p>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <p className="truncate text-sm font-semibold leading-tight text-white sm:text-base">
+                {name}
+              </p>
+              {memberships ? (
+                <OwnerBadge
+                  ownerUserId={ownerUserId ?? null}
+                  memberships={memberships}
+                  size={18}
+                  showName={false}
+                  variant="onDark"
+                  className="shrink-0"
+                />
+              ) : null}
+            </div>
             <p className="mt-0.5 truncate text-[11px] font-medium text-white/70 sm:text-xs">
               {bank}
               {' · '}
@@ -182,6 +199,8 @@ export function CardListRow({
   usage,
   detailChevron = false,
   hideValues = false,
+  ownerUserId,
+  memberships,
 }: {
   name: string
   bank: string
@@ -193,6 +212,8 @@ export function CardListRow({
   usage: UsageInfo | null
   detailChevron?: boolean
   hideValues?: boolean
+  ownerUserId?: string | null
+  memberships?: Membership[]
 }) {
   const { t } = useTranslation()
   const hasUsage = !!usage && usage.required > 0
@@ -217,6 +238,14 @@ export function CardListRow({
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 font-semibold">
               <span className="truncate">{name}</span>
+              {memberships ? (
+                <OwnerBadge
+                  ownerUserId={ownerUserId ?? null}
+                  memberships={memberships}
+                  size={20}
+                  className="shrink-0"
+                />
+              ) : null}
               {hasUsage && usage.status === 'ok' ? (
                 <span
                   className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"

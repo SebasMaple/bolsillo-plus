@@ -225,6 +225,8 @@ export function DashboardScreen() {
                     available={available}
                     usage={usage}
                     hideValues={hideValues}
+                    ownerUserId={card.ownerUserId}
+                    memberships={snapshot.memberships}
                   />
                 </Link>
               )

@@ -5,6 +5,7 @@ import { AccountForm } from '../components/AccountForm'
 import { BankMark, CashMark } from '../components/BrandMark'
 import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
+import { OwnerBadge } from '../components/OwnerBadge'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { Amount, Card, Chip, Empty } from '../components/ui'
 import {
@@ -84,11 +85,18 @@ export function AccountDetailScreen() {
       <div className="mb-5 flex items-center gap-3">
         {account.type === 'cash' || !account.bank ? <CashMark /> : <BankMark bank={account.bank} />}
         <div className="min-w-0">
-          <p className="text-sm text-muted">
-            {t(`accounts.types.${account.type}`)}
-            {account.bank ? ` · ${account.bank}` : ''}
-            {formatLastFour(account.lastFour) ? ` · ${formatLastFour(account.lastFour)}` : ''}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-muted">
+              {t(`accounts.types.${account.type}`)}
+              {account.bank ? ` · ${account.bank}` : ''}
+              {formatLastFour(account.lastFour) ? ` · ${formatLastFour(account.lastFour)}` : ''}
+            </p>
+            <OwnerBadge
+              ownerUserId={account.ownerUserId}
+              memberships={snapshot.memberships}
+              size={20}
+            />
+          </div>
           <Amount value={current} className="text-2xl" />
         </div>
       </div>

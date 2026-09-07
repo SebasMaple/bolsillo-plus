@@ -217,6 +217,7 @@
     "familiarNameHint": "Ej: Nómina, Viajes",
     "owner": "Dueño",
     "ownerShared": "Compartido",
+    "ownerOf": "Dueño: {{name}}",
     "brand": "Franquicia",
     "brands": {
       "visa": "Visa",

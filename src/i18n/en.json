@@ -217,6 +217,7 @@
     "familiarNameHint": "E.g. Payroll, Travel",
     "owner": "Owner",
     "ownerShared": "Shared",
+    "ownerOf": "Owner: {{name}}",
     "brand": "Network",
     "brands": {
       "visa": "Visa",

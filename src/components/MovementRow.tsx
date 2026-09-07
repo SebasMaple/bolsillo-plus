@@ -8,6 +8,7 @@ import { zonedYmd } from '../domain/periods'
 import { HIDDEN_AMOUNT } from '../lib/hideValues'
 import type { Account, Card as CardEntity, Category, Movement, Pocket, Snapshot } from '../domain/types'
 import { CategoryIcon } from './CategoryIcon'
+import { OwnerDot } from './OwnerBadge'
 
 const TYPE_LABEL: Record<Movement['type'], string> = {
   expense: 'movement.expense',
@@ -29,6 +30,7 @@ export function MovementRow({
   onClick,
   showDate = true,
   whoName,
+  showWho = true,
   /** When set with accountDelta, amount is signed relative to that account. */
   forAccountId,
   accountDelta,
@@ -41,7 +43,10 @@ export function MovementRow({
   snapshot: Snapshot
   onClick?: () => void
   showDate?: boolean
+  /** Legacy text attribution; ignored when showWho is true (default). */
   whoName?: string | null
+  /** Show creator avatar when household has multiple members. Default true. */
+  showWho?: boolean
   forAccountId?: string
   accountDelta?: number
   forCardId?: string
@@ -77,7 +82,7 @@ export function MovementRow({
     toAccount,
     card,
     pocket,
-    whoName,
+    whoName: showWho ? null : whoName,
     showDate,
     dateLabel,
     t,
@@ -119,6 +124,11 @@ export function MovementRow({
       ? `${signedDelta > 0 ? '+' : signedDelta < 0 ? '−' : ''}${formatCop(Math.abs(signedDelta))}`
       : `${isIncome ? '+' : isExpense ? '−' : ''}${formatCop(movement.amount)}`
 
+  const whoDot =
+    showWho ? (
+                      <OwnerDot userId={movement.createdBy} memberships={snapshot.memberships} size={22} />
+    ) : null
+
   const inner = (
     <>
       <MovementAvatar category={category} accent={accent} type={movement.type} />
@@ -136,6 +146,7 @@ export function MovementRow({
         </div>
         {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
       </div>
+      {whoDot}
     </>
   )
 

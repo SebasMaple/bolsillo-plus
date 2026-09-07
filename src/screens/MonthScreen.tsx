@@ -464,20 +464,15 @@ export function MonthScreen() {
                   {dayLabel}
                 </h3>
                 <div className="grid min-w-0 gap-2">
-                  {movements.map((movement) => {
-                    const whoName = snapshot.memberships.find((m) => m.userId === movement.createdBy)
-                      ?.displayName
-                    return (
+                  {movements.map((movement) => (
                       <MovementRow
                         key={movement.id}
                         movement={movement}
                         snapshot={snapshot}
                         showDate={false}
-                        whoName={whoName}
                         onClick={() => openEdit(movement)}
                       />
-                    )
-                  })}
+                    ))}
                 </div>
               </section>
             )

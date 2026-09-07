@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Chip } from './ui'
-import { casualNameOf } from '../domain/memberName'
+import { UserAvatar } from './UserAvatar'
+import { casualNameOf, fullNameOf } from '../domain/memberName'
 import type { Membership } from '../domain/types'
 
 /** Shared vs member owner chips for accounts and cards. */
@@ -28,7 +29,14 @@ export function OwnerPicker({
             active={value === m.userId}
             onClick={() => onChange(m.userId)}
           >
-            {casualNameOf(m, m.displayName)}
+            <span className="inline-flex items-center gap-1.5">
+              <UserAvatar
+                name={fullNameOf(m, m.displayName)}
+                userId={m.userId}
+                size={20}
+              />
+              {casualNameOf(m, m.displayName)}
+            </span>
           </Chip>
         ))}
       </div>

@@ -5,6 +5,7 @@ import { BankMark, CardBrandMark } from '../components/BrandMark'
 import { CardForm } from '../components/CardForm'
 import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
+import { OwnerBadge } from '../components/OwnerBadge'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { Amount, Card, Chip, Empty } from '../components/ui'
 import { creditCardBalance } from '../domain/balances'
@@ -93,11 +94,18 @@ export function CardDetailScreen() {
       <div className="mb-5 flex items-center gap-3">
         <BankMark bank={card.bank} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted">
-            {t(isCredit ? 'accounts.credit' : 'accounts.debit')}
-            {card.bank ? ` · ${card.bank}` : ''}
-            {formatLastFour(card.lastFour) ? ` · ${formatLastFour(card.lastFour)}` : ''}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-muted">
+              {t(isCredit ? 'accounts.credit' : 'accounts.debit')}
+              {card.bank ? ` · ${card.bank}` : ''}
+              {formatLastFour(card.lastFour) ? ` · ${formatLastFour(card.lastFour)}` : ''}
+            </p>
+            <OwnerBadge
+              ownerUserId={card.ownerUserId}
+              memberships={snapshot.memberships}
+              size={20}
+            />
+          </div>
           {isCredit ? (
             <Amount value={currentDebt} className="text-2xl" />
           ) : (

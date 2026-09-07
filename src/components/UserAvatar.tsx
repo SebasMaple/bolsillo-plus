@@ -34,15 +34,21 @@ export function UserAvatar({
   className?: string
 }) {
   const initials = initialsFromName(name)
+  // ~34% of diameter leaves clear padding inside the circle; avoid a high
+  // floor that makes tiny badges look cramped.
+  const fontSize = Math.max(8, Math.round(size * 0.34))
   return (
     <span
-      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold tracking-wide ${className}`}
+      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${className}`}
       style={{
         width: size,
         height: size,
         background: colorForUserId(userId),
         color: '#fff',
-        fontSize: Math.max(11, Math.round(size * 0.36)),
+        fontSize,
+        lineHeight: 1,
+        letterSpacing: initials.length > 1 ? '-0.06em' : undefined,
+        paddingInline: 1,
       }}
       aria-hidden
     >

@@ -9,6 +9,7 @@ import { sortByName } from '../domain/sort'
 import type {
   Account,
   Card as CardEntity,
+  Membership,
   Movement,
   MovementType,
   Pocket,
@@ -17,6 +18,7 @@ import type {
 import { validateMovement } from '../domain/validate'
 import { BankMark, CardBrandMark, CashMark } from './BrandMark'
 import { CategoryPicker } from './CategoryPicker'
+import { OwnerBadge } from './OwnerBadge'
 import { Button, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { DateField } from './DateField'
 import { Keypad } from './Keypad'
@@ -303,6 +305,7 @@ export function MovementSheet({
         <CardOptions
           cards={creditCards}
           movements={snapshot.movements}
+          memberships={snapshot.memberships}
           today={today}
           value={cardId}
           onChange={readOnly ? () => undefined : setCardId}
@@ -313,6 +316,7 @@ export function MovementSheet({
       {showAccountOptions ? (
         <AccountOptions
           accounts={accounts}
+          memberships={snapshot.memberships}
           value={accountId}
           onChange={readOnly ? () => undefined : setAccountId}
           empty={t('accounts.emptyAccounts')}
@@ -336,6 +340,7 @@ export function MovementSheet({
         <Section label={t('movement.from')}>
           <AccountOptions
             accounts={accounts}
+            memberships={snapshot.memberships}
             value={accountId}
             onChange={readOnly ? () => undefined : setAccountId}
           />
@@ -343,6 +348,7 @@ export function MovementSheet({
         <Section label={t('movement.to')}>
           <AccountOptions
             accounts={accounts}
+            memberships={snapshot.memberships}
             value={toAccountId}
             onChange={readOnly ? () => undefined : setToAccountId}
           />
@@ -531,11 +537,13 @@ function optionStyle(active: boolean) {
 
 function AccountOptions({
   accounts,
+  memberships,
   value,
   onChange,
   empty,
 }: {
   accounts: Account[]
+  memberships: Membership[]
   value: string | null
   onChange: (id: string | null) => void
   empty?: string
@@ -562,7 +570,16 @@ function AccountOptions({
               <CashMark size={28} />
             )}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{account.name}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-sm font-semibold">{account.name}</span>
+                <OwnerBadge
+                  ownerUserId={account.ownerUserId}
+                  memberships={memberships}
+                  size={18}
+                  showName={false}
+                  className="shrink-0"
+                />
+              </span>
               {four || account.bank ? (
               <span className={`block truncate text-xs ${active ? 'opacity-80' : 'text-muted'}`}>
                   {[account.bank, four].filter(Boolean).join(' · ')}
@@ -581,6 +598,7 @@ function AccountOptions({
 function CardOptions({
   cards,
   movements,
+  memberships,
   today,
   value,
   onChange,
@@ -588,6 +606,7 @@ function CardOptions({
 }: {
   cards: CardEntity[]
   movements: Movement[]
+  memberships: Membership[]
   today: string
   value: string | null
   onChange: (id: string | null) => void
@@ -618,7 +637,16 @@ function CardOptions({
               <CardBrandMark brand={card.brand} size={28} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{card.name}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-sm font-semibold">{card.name}</span>
+                <OwnerBadge
+                  ownerUserId={card.ownerUserId}
+                  memberships={memberships}
+                  size={18}
+                  showName={false}
+                  className="shrink-0"
+                />
+              </span>
               <span className={`block truncate text-xs ${active ? 'opacity-80' : 'text-muted'}`}>
                 {[card.bank, four].filter(Boolean).join(' · ')}
               </span>

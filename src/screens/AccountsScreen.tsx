@@ -6,6 +6,7 @@ import { BankMark, CashMark } from '../components/BrandMark'
 import { CardFace, CardListRow, CardsViewToggle } from '../components/CardFace'
 import { CardForm } from '../components/CardForm'
 import { DetailChevron } from '../components/DetailChevron'
+import { OwnerBadge } from '../components/OwnerBadge'
 import { ViewScopeControl } from '../components/ViewScopeControl'
 import { Amount, Button, Card } from '../components/ui'
 import { accountBalance, creditCardBalance } from '../domain/balances'
@@ -72,7 +73,15 @@ export function AccountsScreen() {
                       <BankMark bank={account.bank} />
                     )}
                     <div className="min-w-0">
-                      <p className="font-semibold">{account.name}</p>
+                      <p className="flex min-w-0 items-center gap-1.5 font-semibold">
+                        <span className="truncate">{account.name}</span>
+                        <OwnerBadge
+                          ownerUserId={account.ownerUserId}
+                          memberships={snapshot.memberships}
+                          size={20}
+                          className="shrink-0"
+                        />
+                      </p>
                       <p className="text-sm text-muted">
                         {t(`accounts.types.${account.type}`)}
                         {account.bank ? ` · ${account.bank}` : ''}
@@ -147,6 +156,8 @@ export function AccountsScreen() {
                     creditLimit={card.creditLimit}
                     usage={usage}
                     detailChevron
+                    ownerUserId={card.ownerUserId}
+                    memberships={snapshot.memberships}
                   />
                 </button>
               )
@@ -179,6 +190,8 @@ export function AccountsScreen() {
                     available={available}
                     usage={usage}
                     detailChevron
+                    ownerUserId={card.ownerUserId}
+                    memberships={snapshot.memberships}
                   />
                 </button>
               )
