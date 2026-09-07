@@ -102,7 +102,7 @@ export function BankPicker({
           </button>
         ) : (
           <div
-            className="overflow-hidden rounded-2xl border-2 border-teal bg-[var(--bg-elevated)]"
+            className="overflow-hidden rounded-2xl border border-line bg-[var(--bg-elevated)]"
             role="listbox"
           >
             <div className="border-b border-line p-2">

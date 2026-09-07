@@ -373,7 +373,9 @@ export function DateField({
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => !disabled && setOpen((v) => !v)}
-          className="flex min-h-touch w-full min-w-0 items-center justify-center rounded-2xl border border-line bg-elevated px-4 text-center text-ink outline-none transition-opacity disabled:opacity-60"
+          className={`flex min-h-touch w-full min-w-0 items-center justify-center rounded-2xl border bg-elevated px-4 text-center text-ink outline-none transition-opacity disabled:opacity-60 ${
+            open ? 'border-teal' : 'border-line'
+          }`}
         >
           {display}
         </button>

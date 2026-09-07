@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { categoryPathLabel } from '../domain/categories'
 import { styleForCategory } from '../domain/categoryMeta'
 import { formatDayLabel } from '../domain/formatDay'
 import { formatCop } from '../domain/money'
@@ -52,8 +53,9 @@ export function MovementRow({
   const pocket = snapshot.pockets.find((p) => p.id === movement.pocketId)
 
   const concept = movement.description.trim()
+  const categoryLabel = categoryPathLabel(category, snapshot.categories)
   const title = movementTitle(movement, {
-    category: category?.name,
+    category: categoryLabel,
     account: account?.name,
     typeLabel: t(TYPE_LABEL[movement.type]),
   })
@@ -67,7 +69,7 @@ export function MovementRow({
   const subtitle = buildSubtitle({
     movement,
     concept,
-    category,
+    categoryLabel,
     account,
     toAccount,
     card,
@@ -192,7 +194,7 @@ function MovementAvatar({
 function buildSubtitle({
   movement,
   concept,
-  category,
+  categoryLabel,
   account,
   toAccount,
   card,
@@ -206,7 +208,7 @@ function buildSubtitle({
 }: {
   movement: Movement
   concept: string
-  category: Category | undefined
+  categoryLabel: string | null
   account: Account | undefined
   toAccount: Account | undefined
   card: CardEntity | undefined
@@ -221,7 +223,7 @@ function buildSubtitle({
   const parts: string[] = []
   if (showDate) parts.push(dateLabel)
   // When concept is the title, show category as context.
-  if (concept && category) parts.push(category.name)
+  if (concept && categoryLabel) parts.push(categoryLabel)
   if (movement.type === 'transfer') {
     const from = account?.name
     const to = toAccount?.name

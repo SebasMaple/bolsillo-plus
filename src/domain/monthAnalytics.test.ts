@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  categorySpendBreakdown,
   cumulative,
   dailySeries,
   emptyMonthFilters,
@@ -8,7 +9,7 @@ import {
   yearAverage,
   yearMonthlyTotals,
 } from './monthAnalytics'
-import type { Movement } from './types'
+import type { Category, Movement } from './types'
 
 const now = '2026-09-02T12:00:00.000Z'
 
@@ -27,6 +28,21 @@ function movement(partial: Partial<Movement> & Pick<Movement, 'id' | 'type' | 'a
     createdAt: now,
     updatedAt: now,
     ...partial,
+  }
+}
+
+function cat(id: string, name: string, parentCategoryId: string | null = null): Category {
+  return {
+    id,
+    householdId: 'h',
+    name,
+    kind: 'expense',
+    icon: 'food',
+    color: '#C45C26',
+    parentCategoryId,
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
   }
 }
 
@@ -64,5 +80,40 @@ describe('monthAnalytics', () => {
     expect(percentDelta(80, 100)).toBe(-20)
     expect(percentDelta(50, 0)).toBe(null)
     expect(yearAverage([0, 100, 200, 0], 3)).toBe(150)
+  })
+
+  it('rolls subcategory spend into parent', () => {
+    const categories = [
+      cat('food', 'Alimentación'),
+      cat('market', 'Mercado', 'food'),
+      cat('rest', 'Restaurante', 'food'),
+    ]
+    const rows = [
+      movement({ id: 'a', type: 'expense', amount: 1000, occurredOn: '2026-09-01', categoryId: 'market' }),
+      movement({ id: 'b', type: 'expense', amount: 500, occurredOn: '2026-09-02', categoryId: 'rest' }),
+      movement({ id: 'c', type: 'expense', amount: 200, occurredOn: '2026-09-03', categoryId: 'food' }),
+    ]
+    const breakdown = categorySpendBreakdown(rows, categories)
+    expect(breakdown).toEqual([
+      { id: 'food', name: 'Alimentación', color: '#C45C26', amount: 1700 },
+    ])
+  })
+
+  it('filters by parent include children', () => {
+    const categories = [
+      cat('food', 'Alimentación'),
+      cat('market', 'Mercado', 'food'),
+    ]
+    const rows = [
+      movement({ id: 'a', type: 'expense', amount: 1000, occurredOn: '2026-09-01', categoryId: 'market' }),
+      movement({ id: 'b', type: 'expense', amount: 500, occurredOn: '2026-09-02', categoryId: 'other' }),
+    ]
+    const filtered = filterMonthMovements(
+      rows,
+      '2026-09',
+      { ...emptyMonthFilters(), categoryId: 'food' },
+      categories,
+    )
+    expect(filtered.map((m) => m.id)).toEqual(['a'])
   })
 })

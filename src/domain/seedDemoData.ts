@@ -30,7 +30,9 @@ export function buildDemoSeed(input: {
     input.categories.find((c) => c.name === nameEs || c.name === nameEn)?.id ?? null
 
   const cat = {
-    food: byName('Alimentación', 'Groceries'),
+    food: byName('Alimentación', 'Food') ?? byName('Alimentación', 'Groceries'),
+    groceries: byName('Mercado', 'Groceries'),
+    restaurant: byName('Restaurante', 'Restaurants'),
     transport: byName('Transporte', 'Transport'),
     utilities: byName('Servicios', 'Utilities'),
     leisure: byName('Ocio', 'Leisure'),
@@ -195,8 +197,7 @@ export function buildDemoSeed(input: {
       occurredOn: inPrev(8),
       accountId: checking.id,
       cardId: debit.id,
-      categoryId: cat.food,
-      description: 'Éxito',
+      categoryId: cat.groceries ?? cat.food,
     }),
     mk({
       type: 'expense',
@@ -236,7 +237,7 @@ export function buildDemoSeed(input: {
       occurredOn: inThis(Math.min(3, day)),
       accountId: checking.id,
       cardId: debit.id,
-      categoryId: cat.food,
+      categoryId: cat.groceries ?? cat.food,
       description: 'Mercado Jumbo',
     }),
     mk({
@@ -260,7 +261,7 @@ export function buildDemoSeed(input: {
       amount: 78_500,
       occurredOn: inThis(Math.min(6, day)),
       cardId: credit.id,
-      categoryId: cat.food,
+      categoryId: cat.restaurant ?? cat.food,
       description: 'Restaurante',
     }),
     mk({

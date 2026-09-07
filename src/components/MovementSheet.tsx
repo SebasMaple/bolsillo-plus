@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { saveCategory, saveMovement } from '../data/repo'
+import { saveMovement } from '../data/repo'
 import { cardUsageForMonth } from '../domain/cardUsage'
-import { CATEGORY_COLORS, CATEGORY_ICONS, styleForCategory } from '../domain/categoryMeta'
 import { newId, nowIso } from '../domain/ids'
 import { formatLastFour } from '../domain/money'
 import { zonedYmd } from '../domain/periods'
@@ -10,8 +9,6 @@ import { sortByName } from '../domain/sort'
 import type {
   Account,
   Card as CardEntity,
-  Category,
-  CategoryKind,
   Movement,
   MovementType,
   Pocket,
@@ -19,7 +16,7 @@ import type {
 } from '../domain/types'
 import { validateMovement } from '../domain/validate'
 import { BankMark, CardBrandMark, CashMark } from './BrandMark'
-import { CategoryIcon, IconColorPickers } from './CategoryIcon'
+import { CategoryPicker } from './CategoryPicker'
 import { Button, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { DateField } from './DateField'
 import { Keypad } from './Keypad'
@@ -66,7 +63,6 @@ export function MovementSheet({
   const [description, setDescription]         = useState('')
   const [occurredOn, setOccurredOn]           = useState(zonedYmd())
   const [error, setError]                     = useState<string | null>(null)
-  const [addingCategory, setAddingCategory]   = useState(false)
 
   const accounts = snapshot.accounts.filter((a) => !a.archivedAt)
   const cards    = snapshot.cards.filter((c) => !c.archivedAt)
@@ -111,7 +107,6 @@ export function MovementSheet({
       setOccurredOn(zonedYmd())
     }
     setError(null)
-    setAddingCategory(false)
     // Only re-hydrate when opening or switching movement — not on every snapshot tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- existing read intentionally at open/id change
   }, [open, existingId])
@@ -218,8 +213,7 @@ export function MovementSheet({
             onClick={() => {
               setType(key)
               setCategoryId(null)
-              setAddingCategory(false)
-              setAccountId(null)
+                        setAccountId(null)
               setToAccountId(null)
               setCardId(null)
               setPayVia(null)
@@ -254,38 +248,14 @@ export function MovementSheet({
 
   const categorySection = (type === 'expense' || type === 'income') ? (
     <Section label={t('movement.category')}>
-      <div className="flex flex-wrap gap-2">
-        {categories.map((category) => (
-          <CategoryChip
-            key={category.id}
-            category={category}
-            active={categoryId === category.id}
-            onClick={readOnly ? undefined : () => { setCategoryId(category.id); setAddingCategory(false) }}
-          />
-        ))}
-        {!readOnly ? (
-          <button
-            type="button"
-            onClick={() => setAddingCategory((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
-              addingCategory
-                ? 'bg-teal text-[var(--bg)]'
-                : 'border border-dashed border-line bg-transparent text-muted hover:border-teal hover:text-teal'
-            }`}
-          >
-            <span className="text-base leading-none">{addingCategory ? '×' : '+'}</span>
-            {t('movement.addCategory')}
-          </button>
-        ) : null}
-      </div>
-
-      {addingCategory && !readOnly ? (
-        <AddCategoryForm
-          householdId={snapshot.household!.id}
-          kind={type}
-          onCreated={(id) => { setCategoryId(id); setAddingCategory(false) }}
-        />
-      ) : null}
+      <CategoryPicker
+        categories={categories}
+        value={categoryId}
+        onChange={setCategoryId}
+        kind={type}
+        householdId={snapshot.household!.id}
+        readOnly={readOnly}
+      />
     </Section>
   ) : null
 
@@ -316,8 +286,8 @@ export function MovementSheet({
               }
               activeClass={
                 mode === 'pocket'
-                  ? 'border-[var(--gold)] text-[var(--gold)]'
-                  : 'border-teal text-teal'
+                  ? 'border-line text-[var(--gold)]'
+                  : 'border-line text-teal'
               }
               activeBg={
                 mode === 'pocket'
@@ -389,7 +359,7 @@ export function MovementSheet({
                 onClick={() => !readOnly && setAllocateDirection(dir)}
                 disabled={readOnly}
                 label={dir === 'in' ? `↓ ${t('movement.allocateIn')}` : `↑ ${t('movement.allocateOut')}`}
-                activeClass="border-[var(--gold)] text-[var(--gold)]"
+                activeClass="border-line text-[var(--gold)]"
                 activeBg="color-mix(in srgb, var(--gold) 12%, var(--bg-elevated))"
               />
             ))}
@@ -513,7 +483,7 @@ function ModeButton({
   active,
   onClick,
   label,
-  activeClass = 'border-teal text-teal',
+  activeClass = 'border-line text-teal',
   activeBg = 'color-mix(in srgb, var(--teal) 12%, var(--bg-elevated))',
   disabled,
 }: {
@@ -529,7 +499,7 @@ function ModeButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`min-w-0 rounded-2xl border-2 px-1 py-3 text-center text-sm font-semibold leading-tight transition-all disabled:opacity-60 ${
+      className={`min-w-0 rounded-2xl border px-1 py-3 text-center text-sm font-semibold leading-tight transition-all disabled:opacity-60 ${
         active ? activeClass : 'border-transparent bg-[var(--bg-elevated)] text-muted'
       }`}
       style={active ? { backgroundColor: activeBg } : undefined}
@@ -539,11 +509,15 @@ function ModeButton({
   )
 }
 
-function optionClass(active: boolean) {
-  return `flex w-full min-h-touch items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left transition-all ${
+/** Selected = soft fill (not a focus ring). Focus teal is reserved for text inputs. */
+function optionClass(active: boolean, hasSelection: boolean) {
+  const dimmed = hasSelection && !active
+  return `flex w-full min-h-touch items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all ${
     active
-      ? 'border-teal text-teal'
-      : 'border-transparent bg-[var(--bg-elevated)] text-ink'
+      ? 'border-line text-ink'
+      : dimmed
+        ? 'border-transparent bg-[var(--bg-elevated)] text-muted opacity-40'
+        : 'border-transparent bg-[var(--bg-elevated)] text-ink'
   }`
 }
 
@@ -579,7 +553,7 @@ function AccountOptions({
             key={account.id}
             type="button"
             onClick={() => onChange(account.id)}
-            className={optionClass(active)}
+            className={optionClass(active, Boolean(value))}
             style={optionStyle(active)}
           >
             {account.bank ? (
@@ -590,7 +564,7 @@ function AccountOptions({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{account.name}</span>
               {four || account.bank ? (
-                <span className={`block truncate text-xs ${active ? 'text-teal' : 'text-muted'}`}>
+              <span className={`block truncate text-xs ${active ? 'opacity-80' : 'text-muted'}`}>
                   {[account.bank, four].filter(Boolean).join(' · ')}
                 </span>
               ) : null}
@@ -636,7 +610,7 @@ function CardOptions({
             key={card.id}
             type="button"
             onClick={() => onChange(card.id)}
-            className={optionClass(active)}
+            className={optionClass(active, Boolean(value))}
             style={optionStyle(active)}
           >
             <span className="flex shrink-0 items-center gap-1">
@@ -645,7 +619,7 @@ function CardOptions({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{card.name}</span>
-              <span className={`block truncate text-xs ${active ? 'text-teal' : 'text-muted'}`}>
+              <span className={`block truncate text-xs ${active ? 'opacity-80' : 'text-muted'}`}>
                 {[card.bank, four].filter(Boolean).join(' · ')}
               </span>
             </span>
@@ -706,13 +680,11 @@ function PocketOptions({
             key={pocket.id}
             type="button"
             onClick={() => onChange(pocket.id)}
-            className={optionClass(active)}
+            className={optionClass(active, Boolean(value))}
             style={
               active
                 ? {
                     backgroundColor: `color-mix(in srgb, ${pocket.color} 14%, var(--bg-elevated))`,
-                    borderColor: pocket.color,
-                    color: pocket.color,
                   }
                 : undefined
             }
@@ -726,73 +698,6 @@ function PocketOptions({
           </button>
         )
       })}
-    </div>
-  )
-}
-
-// ── Category chip ────────────────────────────────────────────────────────────
-
-function CategoryChip({ category, active, onClick }: {
-  category: Category
-  active?: boolean
-  onClick?: () => void
-}) {
-  const { icon, color } = styleForCategory(category)
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-all disabled:opacity-90"
-      style={
-        active
-          ? { background: color, borderColor: color, color: '#fff' }
-          : { background: 'var(--bg-elevated)', borderColor: 'var(--line)', color: 'var(--ink-muted)' }
-      }
-    >
-      <span style={{ color: active ? '#ffffffcc' : color }}>
-        <CategoryIcon name={icon} size={14} />
-      </span>
-      {category.name}
-    </button>
-  )
-}
-
-// ── Add category inline form ─────────────────────────────────────────────────
-
-function AddCategoryForm({ householdId, kind, onCreated }: {
-  householdId: string
-  kind: CategoryKind
-  onCreated: (id: string) => void
-}) {
-  const { t } = useTranslation()
-  const [name, setName]   = useState('')
-  const [icon, setIcon]   = useState<(typeof CATEGORY_ICONS)[number]>(kind === 'income' ? 'salary' : 'other')
-  const [color, setColor] = useState(CATEGORY_COLORS[0])
-  const [busy, setBusy]   = useState(false)
-
-  async function save() {
-    if (!name.trim() || busy) return
-    setBusy(true)
-    const now = nowIso()
-    const category: Category = {
-      id: newId(), householdId,
-      name: name.trim(), kind, icon, color,
-      archivedAt: null, createdAt: now, updatedAt: now,
-    }
-    await saveCategory(category)
-    onCreated(category.id)
-  }
-
-  return (
-    <div className="mt-3 grid gap-3 rounded-2xl border border-line bg-[var(--bg-elevated)] p-4">
-      <Field label={t('common.name')}>
-        <TextInput autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <IconColorPickers icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
-      <Button className="w-full" disabled={!name.trim() || busy} onClick={() => void save()}>
-        {t('movement.saveCategory')}
-      </Button>
     </div>
   )
 }

@@ -2,9 +2,19 @@ import type { Category, CategoryKind, Locale } from './types'
 import { colorForName, type CategoryIconId } from './categoryMeta'
 import { newId, nowIso } from './ids'
 
-const SEED: Record<Locale, { kind: CategoryKind; name: string; icon: CategoryIconId }[]> = {
+type SeedRow = {
+  kind: CategoryKind
+  name: string
+  icon: CategoryIconId
+  /** Parent category name in the same locale seed list. */
+  parent?: string
+}
+
+const SEED: Record<Locale, SeedRow[]> = {
   es: [
     { kind: 'expense', name: 'Alimentación', icon: 'food' },
+    { kind: 'expense', name: 'Mercado', icon: 'cart', parent: 'Alimentación' },
+    { kind: 'expense', name: 'Restaurante', icon: 'food', parent: 'Alimentación' },
     { kind: 'expense', name: 'Transporte', icon: 'transport' },
     { kind: 'expense', name: 'Servicios', icon: 'utilities' },
     { kind: 'expense', name: 'Salud', icon: 'health' },
@@ -19,7 +29,9 @@ const SEED: Record<Locale, { kind: CategoryKind; name: string; icon: CategoryIco
     { kind: 'income', name: 'Otros ingresos', icon: 'other' },
   ],
   en: [
-    { kind: 'expense', name: 'Groceries', icon: 'food' },
+    { kind: 'expense', name: 'Food', icon: 'food' },
+    { kind: 'expense', name: 'Groceries', icon: 'cart', parent: 'Food' },
+    { kind: 'expense', name: 'Restaurants', icon: 'food', parent: 'Food' },
     { kind: 'expense', name: 'Transport', icon: 'transport' },
     { kind: 'expense', name: 'Utilities', icon: 'utilities' },
     { kind: 'expense', name: 'Health', icon: 'health' },
@@ -37,17 +49,43 @@ const SEED: Record<Locale, { kind: CategoryKind; name: string; icon: CategoryIco
 
 export function seedCategories(householdId: string, locale: Locale): Category[] {
   const now = nowIso()
-  return [...SEED[locale]]
-    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' }))
-    .map((row) => ({
-      id: newId(),
+  const rows = SEED[locale]
+  const byName = new Map<string, string>()
+
+  // Parents first so children can resolve parentCategoryId.
+  const ordered = [
+    ...rows.filter((r) => !r.parent),
+    ...rows.filter((r) => r.parent),
+  ]
+
+  const categories: Category[] = ordered.map((row) => {
+    const id = newId()
+    byName.set(row.name, id)
+    return {
+      id,
       householdId,
       name: row.name,
       kind: row.kind,
       icon: row.icon,
       color: colorForName(row.name, row.kind),
+      parentCategoryId: row.parent ? (byName.get(row.parent) ?? null) : null,
       archivedAt: null,
       createdAt: now,
       updatedAt: now,
-    }))
+    }
+  })
+
+  return categories.sort((a, b) => {
+    const aKey = a.parentCategoryId
+      ? `${byNameName(categories, a.parentCategoryId)}/${a.name}`
+      : a.name
+    const bKey = b.parentCategoryId
+      ? `${byNameName(categories, b.parentCategoryId)}/${b.name}`
+      : b.name
+    return aKey.localeCompare(bKey, locale, { sensitivity: 'base' })
+  })
+}
+
+function byNameName(categories: Category[], id: string): string {
+  return categories.find((c) => c.id === id)?.name ?? ''
 }

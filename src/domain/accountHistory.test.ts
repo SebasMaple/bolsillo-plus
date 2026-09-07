@@ -67,7 +67,6 @@ describe('resolveAccountPeriod', () => {
 
 describe('accountPeriodSummary', () => {
   const chk = account({ id: 'chk', openingBalance: 1_000_000 })
-  const loan = account({ id: 'loan', openingBalance: 0 })
   const cards: Card[] = []
 
   const movements = [

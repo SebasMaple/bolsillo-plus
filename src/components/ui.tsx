@@ -45,7 +45,7 @@ export function TextInput({
 }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`box-border min-h-touch w-full min-w-0 max-w-full rounded-2xl border border-line bg-elevated px-4 text-ink outline-none ${className}`}
+      className={`box-border min-h-touch w-full min-w-0 max-w-full rounded-2xl border border-line bg-elevated px-4 text-ink outline-none focus:border-teal disabled:opacity-60 ${className}`}
       {...props}
     />
   )

@@ -55,6 +55,10 @@ export class BolsilloDB extends Dexie {
       outbox: 'key, table, updatedAt',
       meta: 'key',
     })
+    // parentCategoryId is stored on Category rows; index helps subcategory lookups.
+    this.version(2).stores({
+      categories: 'id, householdId, kind, archivedAt, parentCategoryId',
+    })
   }
 }
 

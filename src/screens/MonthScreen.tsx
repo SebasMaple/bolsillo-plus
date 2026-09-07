@@ -5,6 +5,7 @@ import { CategoryBreakdown } from '../components/CategoryBreakdown'
 import { MonthChart, type DayDetail, type DayPoint } from '../components/MonthChart'
 import { MovementRow } from '../components/MovementRow'
 import { Amount, Button, Card, Chip, Empty, Field, Sheet } from '../components/ui'
+import { categoryGroups, categoryPathLabel } from '../domain/categories'
 import { movementTitle } from '../domain/movementLabel'
 import {
   activeFilterCount,
@@ -27,7 +28,6 @@ import {
 } from '../domain/monthAnalytics'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
 import { formatDayLabel } from '../domain/formatDay'
-import { sortByName } from '../domain/sort'
 import type { Movement } from '../domain/types'
 import { useApp } from '../state/AppProvider'
 
@@ -47,7 +47,7 @@ export function MonthScreen() {
 
   const rows = useMemo(() => {
     if (!snapshot) return []
-    return filterMonthMovements(snapshot.movements, month, filters)
+    return filterMonthMovements(snapshot.movements, month, filters, snapshot.categories)
   }, [snapshot, month, filters])
 
   const analytics = useMemo(() => {
@@ -70,12 +70,14 @@ export function MonthScreen() {
     const income = sumByType(liveCurrent, 'income')
 
     const prevRows = snapshot.movements.filter(
-      (m) => m.occurredOn.startsWith(lastMonth) && matchesMonthFilters(m, filters),
+      (m) =>
+        m.occurredOn.startsWith(lastMonth) &&
+        matchesMonthFilters(m, filters, snapshot.categories),
     )
     const prevSpend = sumByType(prevRows, 'expense')
     const prevIncome = sumByType(prevRows, 'income')
 
-    const yearTotals = yearMonthlyTotals(snapshot.movements, year, filters)
+    const yearTotals = yearMonthlyTotals(snapshot.movements, year, filters, snapshot.categories)
     const avgSpend = yearAverage(yearTotals.spend, monthIdx)
     const avgIncome = yearAverage(yearTotals.income, monthIdx)
 
@@ -102,10 +104,7 @@ export function MonthScreen() {
       active: i + 1 === monthIdx,
     }))
 
-    const categories = categorySpendBreakdown(
-      liveCurrent,
-      snapshot.categories.map((c) => ({ id: c.id, name: c.name, color: c.color })),
-    )
+    const categories = categorySpendBreakdown(liveCurrent, snapshot.categories)
 
     const dayDetails: Record<number, DayDetail> = {}
     for (const m of liveCurrent) {
@@ -115,7 +114,7 @@ export function MonthScreen() {
       const category = snapshot.categories.find((c) => c.id === m.categoryId)
       const account = snapshot.accounts.find((a) => a.id === m.accountId)
       const label = movementTitle(m, {
-        category: category?.name,
+        category: categoryPathLabel(category, snapshot.categories),
         account: account?.name,
         typeLabel: m.type,
       })
@@ -440,10 +439,14 @@ export function MonthScreen() {
         accounts={snapshot.accounts.filter((a) => !a.archivedAt).map((a) => [a.id, a.name])}
         cards={snapshot.cards.filter((c) => !c.archivedAt).map((c) => [c.id, c.name])}
         pockets={snapshot.pockets.filter((p) => !p.archivedAt).map((p) => [p.id, p.name])}
-        categories={sortByName(snapshot.categories.filter((c) => !c.archivedAt)).map((c) => [
-          c.id,
-          c.name,
-        ])}
+        categories={categoryGroups(snapshot.categories.filter((c) => !c.archivedAt)).flatMap(
+          ({ parent, children }) => [
+            [parent.id, parent.name] as [string, string],
+            ...children.map(
+              (c) => [c.id, `${parent.name} · ${c.name}`] as [string, string],
+            ),
+          ],
+        )}
         who={snapshot.memberships.map((m) => [m.userId, m.displayName])}
       />
     </div>

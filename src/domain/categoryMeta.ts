@@ -40,7 +40,11 @@ export const CATEGORY_COLORS = [
 
 const NAME_ICON: Record<string, CategoryIconId> = {
   alimentación: 'food',
-  groceries: 'food',
+  food: 'food',
+  groceries: 'cart',
+  mercado: 'cart',
+  restaurante: 'food',
+  restaurants: 'food',
   transporte: 'transport',
   transport: 'transport',
   servicios: 'utilities',

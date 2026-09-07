@@ -88,6 +88,8 @@ export interface Category {
   kind: CategoryKind
   icon: string
   color: string
+  /** Null = top-level; set = subcategory of that parent (one level only). */
+  parentCategoryId: string | null
   archivedAt: string | null
   createdAt: string
   updatedAt: string

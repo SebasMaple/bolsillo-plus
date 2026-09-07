@@ -1,5 +1,6 @@
-import type { Movement, MovementType } from './types'
+import type { Category, Movement, MovementType } from './types'
 import { isLive } from './balances'
+import { categoryMatchesFilter, rootCategoryId } from './categories'
 import { addMonths, monthBounds, monthKey } from './periods'
 
 export type MonthCompareMode = 'lastMonth' | 'year'
@@ -34,7 +35,11 @@ export function activeFilterCount(filters: MonthFilters): number {
   return n
 }
 
-export function matchesMonthFilters(movement: Movement, filters: MonthFilters): boolean {
+export function matchesMonthFilters(
+  movement: Movement,
+  filters: MonthFilters,
+  categories: Category[] = [],
+): boolean {
   if (filters.type !== 'all' && movement.type !== filters.type) return false
   if (filters.accountId) {
     const hit =
@@ -43,7 +48,12 @@ export function matchesMonthFilters(movement: Movement, filters: MonthFilters): 
   }
   if (filters.cardId && movement.cardId !== filters.cardId) return false
   if (filters.pocketId && movement.pocketId !== filters.pocketId) return false
-  if (filters.categoryId && movement.categoryId !== filters.categoryId) return false
+  if (
+    filters.categoryId &&
+    !categoryMatchesFilter(movement.categoryId, filters.categoryId, categories)
+  ) {
+    return false
+  }
   if (filters.who && movement.createdBy !== filters.who) return false
   return true
 }
@@ -52,10 +62,11 @@ export function filterMonthMovements(
   movements: Movement[],
   yearMonth: string,
   filters: MonthFilters,
+  categories: Category[] = [],
 ): Movement[] {
   return movements
     .filter((m) => m.occurredOn.startsWith(yearMonth))
-    .filter((m) => matchesMonthFilters(m, filters))
+    .filter((m) => matchesMonthFilters(m, filters, categories))
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt))
 }
 
@@ -98,13 +109,14 @@ export function yearMonthlyTotals(
   movements: Movement[],
   year: number,
   filters: MonthFilters,
+  categories: Category[] = [],
 ): { spend: number[]; income: number[] } {
   const spend = Array.from({ length: 12 }, () => 0)
   const income = Array.from({ length: 12 }, () => 0)
   const prefix = `${year}-`
   for (const m of movements) {
     if (!isLive(m) || !m.occurredOn.startsWith(prefix)) continue
-    if (!matchesMonthFilters(m, filters)) continue
+    if (!matchesMonthFilters(m, filters, categories)) continue
     const monthIdx = Number(m.occurredOn.slice(5, 7)) - 1
     if (monthIdx < 0 || monthIdx > 11) continue
     if (m.type === 'expense') spend[monthIdx] += m.amount
@@ -137,14 +149,16 @@ export function monthIndex(yearMonth: string): number {
   return Number(yearMonth.slice(5, 7))
 }
 
+/** Rolls subcategory spend into the parent for charts. */
 export function categorySpendBreakdown(
   movements: Movement[],
-  categories: { id: string; name: string; color: string }[],
+  categories: Category[],
 ): { id: string; name: string; color: string; amount: number }[] {
   const map = new Map<string, number>()
   for (const m of movements) {
     if (!isLive(m) || m.type !== 'expense' || !m.categoryId) continue
-    map.set(m.categoryId, (map.get(m.categoryId) ?? 0) + m.amount)
+    const bucketId = rootCategoryId(m.categoryId, categories)
+    map.set(bucketId, (map.get(bucketId) ?? 0) + m.amount)
   }
   return [...map.entries()]
     .map(([id, amount]) => {

@@ -40,7 +40,10 @@ export async function loadSnapshot(householdId: string) {
     accounts,
     cards,
     pockets,
-    categories,
+    categories: categories.map((c) => ({
+      ...c,
+      parentCategoryId: c.parentCategoryId ?? null,
+    })),
     movements,
   }
 }
