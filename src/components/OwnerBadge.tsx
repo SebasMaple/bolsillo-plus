@@ -103,16 +103,18 @@ export function OwnerBadge({
   )
 }
 
-/** Tiny avatar for dense rows — e.g. trailing on a movement. */
+/** Compact creator mark for movement rows — avatar + casual name when household is shared. */
 export function OwnerDot({
   userId,
   memberships,
-  size = 22,
+  size = 18,
+  showName = true,
   className = '',
 }: {
   userId: string
   memberships: Membership[]
   size?: number
+  showName?: boolean
   className?: string
 }) {
   const { t } = useTranslation()
@@ -123,14 +125,34 @@ export function OwnerDot({
 
   const full = fullNameOf(member, member.displayName)
   const casual = casualNameOf(member, member.displayName)
+  const accent = colorForUserId(member.userId)
+
+  if (!showName) {
+    return (
+      <span
+        className={`inline-flex shrink-0 ${className}`}
+        title={full}
+        aria-label={t('accounts.ownerOf', { name: casual })}
+      >
+        <UserAvatar name={full} userId={member.userId} size={size} />
+      </span>
+    )
+  }
 
   return (
     <span
-      className={`inline-flex shrink-0 ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 ${className}`}
+      style={{
+        background: `color-mix(in srgb, ${accent} 14%, var(--bg-elevated))`,
+        color: 'var(--ink)',
+      }}
       title={full}
       aria-label={t('accounts.ownerOf', { name: casual })}
     >
       <UserAvatar name={full} userId={member.userId} size={size} />
+      <span className="min-w-0 truncate text-[11px] font-semibold leading-none tracking-tight">
+        {casual}
+      </span>
     </span>
   )
 }

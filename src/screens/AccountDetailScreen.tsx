@@ -7,9 +7,9 @@ import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { OwnerBadge } from '../components/OwnerBadge'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { Amount, Card, Chip, Empty } from '../components/ui'
+import { Amount, Card, Empty } from '../components/ui'
+import { PeriodFilter } from '../components/PeriodFilter'
 import {
-  ACCOUNT_PERIODS,
   accountPeriodSummary,
   movementDeltaForAccount,
   resolveAccountPeriod,
@@ -28,7 +28,7 @@ export function AccountDetailScreen() {
   const navigate = useNavigate()
   const { snapshot } = useApp()
   const { openEdit } = useMovementSheet()
-  const [period, setPeriod] = useState<AccountPeriodId>('30d')
+  const [period, setPeriod] = useState<AccountPeriodId>('all')
   const [editing, setEditing] = useState(false)
   const today = zonedYmd()
 
@@ -101,13 +101,7 @@ export function AccountDetailScreen() {
         </div>
       </div>
 
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 no-scrollbar">
-        {ACCOUNT_PERIODS.map((id) => (
-          <Chip key={id} active={period === id} onClick={() => setPeriod(id)}>
-            {t(`accounts.periods.${id}`)}
-          </Chip>
-        ))}
-      </div>
+      <PeriodFilter value={period} onChange={setPeriod} />
 
       <Card className="mb-6 grid gap-3">
         <BalanceLine label={t('accounts.periodOpening')} value={opening} />

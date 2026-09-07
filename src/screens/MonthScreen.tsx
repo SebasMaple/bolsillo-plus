@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMovementSheet } from '../state/movementSheet'
 import { CategoryBreakdown } from '../components/CategoryBreakdown'
 import { MonthChart, type DayDetail, type DayPoint } from '../components/MonthChart'
+import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { ViewScopeControl } from '../components/ViewScopeControl'
 import { Amount, Button, Card, Chip, Empty, Field, Sheet } from '../components/ui'
@@ -28,9 +29,7 @@ import {
   type MonthTypeFilter,
 } from '../domain/monthAnalytics'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
-import { formatDayLabel } from '../domain/formatDay'
 import { casualNameOf } from '../domain/memberName'
-import type { Movement } from '../domain/types'
 import {
   filterAccounts,
   filterCards,
@@ -38,6 +37,8 @@ import {
 } from '../domain/viewScope'
 import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
+
+const MOVEMENT_PAGE_SIZE = 20
 
 // Timeline + analytics for one month: compare chart, chip filters, voidable list.
 export function MonthScreen() {
@@ -49,6 +50,11 @@ export function MonthScreen() {
   const [filters, setFilters] = useState<MonthFilters>(emptyMonthFilters)
   const [compare, setCompare] = useState<MonthCompareMode>('lastMonth')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [showAllMovements, setShowAllMovements] = useState(false)
+
+  useEffect(() => {
+    setShowAllMovements(false)
+  }, [month, filters])
 
   const lastMonth = previousMonthKey(month)
   const year = yearOf(month)
@@ -196,15 +202,6 @@ export function MonthScreen() {
   const spendDelta = percentDelta(analytics.spend, analytics.baseSpend)
   const incomeDelta = percentDelta(analytics.income, analytics.baseIncome)
   const filterN = activeFilterCount(filters)
-  const dayGroups = useMemo(() => {
-    const map = new Map<string, Movement[]>()
-    for (const m of rows) {
-      const list = map.get(m.occurredOn) ?? []
-      list.push(m)
-      map.set(m.occurredOn, list)
-    }
-    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
-  }, [rows])
 
   const activeChips: { key: keyof MonthFilters; label: string }[] = []
   if (filters.accountId) {
@@ -451,33 +448,31 @@ export function MonthScreen() {
           body={t(filtered ? 'month.emptyFilteredHint' : 'month.emptyHint')}
         />
       ) : (
-        <div className="grid min-w-0 gap-5">
-          {dayGroups.map(([day, movements]) => {
-            const dayLabel = formatDayLabel(day, {
-              today: zonedYmd(),
-              locale: i18n.language,
-              t,
-            })
-            return (
-              <section key={day}>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                  {dayLabel}
-                </h3>
-                <div className="grid min-w-0 gap-2">
-                  {movements.map((movement) => (
-                      <MovementRow
-                        key={movement.id}
-                        movement={movement}
-                        snapshot={snapshot}
-                        showDate={false}
-                        onClick={() => openEdit(movement)}
-                      />
-                    ))}
-                </div>
-              </section>
-            )
-          })}
-        </div>
+        <>
+          <MovementDayGroups
+            movements={
+              showAllMovements ? rows : rows.slice(0, MOVEMENT_PAGE_SIZE)
+            }
+            renderRow={(movement) => (
+              <MovementRow
+                key={movement.id}
+                movement={movement}
+                snapshot={snapshot}
+                showDate={false}
+                onClick={() => openEdit(movement)}
+              />
+            )}
+          />
+          {!showAllMovements && rows.length > MOVEMENT_PAGE_SIZE ? (
+            <Button
+              variant="ghost"
+              className="mt-4 w-full"
+              onClick={() => setShowAllMovements(true)}
+            >
+              {t('month.showAll')}
+            </Button>
+          ) : null}
+        </>
       )}
 
       <FilterSheet

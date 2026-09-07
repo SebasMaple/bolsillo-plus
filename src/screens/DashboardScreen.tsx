@@ -5,6 +5,7 @@ import { useMovementSheet } from '../state/movementSheet'
 import { Amount, Card, Empty } from '../components/ui'
 import { CardListRow } from '../components/CardFace'
 import { DetailChevron } from '../components/DetailChevron'
+import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { HideValuesButton } from '../components/HideValuesButton'
 import { ViewScopeControl } from '../components/ViewScopeControl'
@@ -78,10 +79,11 @@ export function DashboardScreen() {
   const income = monthIncome(scopedMovements, thisMonth)
   const spentLast = monthSpend(scopedMovements, lastMonth)
   const delta = spentLast === 0 ? null : Math.round(((spent - spentLast) / spentLast) * 100)
-  const recent = scopedMovements
+  const liveMovements = scopedMovements
     .filter((m) => !m.voidedAt)
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 6)
+  const recent = liveMovements.slice(0, 5)
+  const hasMoreMovements = liveMovements.length > 5
 
   const liveCards = scopedCards.filter((c) => !c.archivedAt)
   const livePockets = snapshot?.pockets.filter((p) => !p.archivedAt) ?? []
@@ -214,7 +216,7 @@ export function DashboardScreen() {
                   ? card.creditLimit - (debt ?? 0)
                   : null
               return (
-                <Link key={card.id} to="/accounts" className="block">
+                <Link key={card.id} to={`/cards/${card.id}`} className="block">
                   <CardListRow
                     name={card.name}
                     bank={card.bank}
@@ -225,6 +227,7 @@ export function DashboardScreen() {
                     available={available}
                     usage={usage}
                     hideValues={hideValues}
+                    detailChevron
                     ownerUserId={card.ownerUserId}
                     memberships={snapshot.memberships}
                   />
@@ -262,21 +265,30 @@ export function DashboardScreen() {
         </>
       ) : null}
 
-      <h2 className="mb-2 mt-6 font-semibold">{t('dashboard.recent')}</h2>
+      <div className="mb-2 mt-6 flex items-center justify-between gap-2">
+        <h2 className="font-semibold">{t('dashboard.recent')}</h2>
+        {hasMoreMovements ? (
+          <Link to="/month" className="text-sm text-teal">
+            {t('dashboard.seeMore')}
+          </Link>
+        ) : null}
+      </div>
       {recent.length === 0 ? (
         <Empty title={t('dashboard.empty')} body={t('dashboard.emptyHint')} />
       ) : (
-        <div className="grid min-w-0 gap-2">
-          {recent.map((movement) => (
+        <MovementDayGroups
+          movements={recent}
+          renderRow={(movement) => (
             <MovementRow
               key={movement.id}
               movement={movement}
               snapshot={snapshot}
+              showDate={false}
               hideValues={hideValues}
               onClick={() => openEdit(movement)}
             />
-          ))}
-        </div>
+          )}
+        />
       )}
     </div>
   )

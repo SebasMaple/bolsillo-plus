@@ -5,13 +5,13 @@ import type { Account, Card, Movement } from './types'
 export type AccountPeriodId = '7d' | '30d' | 'thisMonth' | '3m' | '6m' | '1y' | 'all'
 
 export const ACCOUNT_PERIODS: AccountPeriodId[] = [
+  'all',
   '7d',
   '30d',
   'thisMonth',
   '3m',
   '6m',
   '1y',
-  'all',
 ]
 
 export interface AccountPeriodBounds {

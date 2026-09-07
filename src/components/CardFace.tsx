@@ -226,79 +226,106 @@ export function CardListRow({
       : usage?.status === 'risk' || usage?.status === 'missed'
         ? 'var(--danger)'
         : 'var(--gold)'
+  const statusColor =
+    usage?.status === 'ok'
+      ? 'var(--ok)'
+      : usage?.status === 'risk' || usage?.status === 'missed'
+        ? 'var(--danger)'
+        : 'var(--ink-muted)'
+  const hasMoney = debt != null || available != null
+  const last4 = formatLastFour(lastFour)
 
   return (
     <Card>
-      <div className="flex justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex shrink-0 items-center gap-1">
-            <BankMark bank={bank} />
-            {kind === 'credit' || brand ? <CardBrandMark brand={brand} /> : null}
-          </div>
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 font-semibold">
-              <span className="truncate">{name}</span>
-              {memberships ? (
-                <OwnerBadge
-                  ownerUserId={ownerUserId ?? null}
-                  memberships={memberships}
-                  size={20}
-                  className="shrink-0"
-                />
+      <div className="flex items-start gap-3">
+        <div className="flex shrink-0 items-center gap-1 pt-0.5">
+          <BankMark bank={bank} />
+          {kind === 'credit' || brand ? <CardBrandMark brand={brand} /> : null}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex min-w-0 items-center gap-1.5 font-semibold leading-tight">
+                <span className="truncate">{name}</span>
+                {memberships ? (
+                  <OwnerBadge
+                    ownerUserId={ownerUserId ?? null}
+                    memberships={memberships}
+                    size={18}
+                    showName={false}
+                    className="shrink-0"
+                  />
+                ) : null}
+              </p>
+              <p className="mt-0.5 truncate text-sm text-muted">
+                {bank}
+                {last4 ? ` · ${last4}` : ''}
+                {' · '}
+                {t(kind === 'credit' ? 'accounts.credit' : 'accounts.debit')}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-start gap-2">
+              {hasMoney ? (
+                <div className="text-right tabular">
+                  {debt != null ? (
+                    <Amount value={debt} hidden={hideValues} className="text-lg font-semibold leading-tight" />
+                  ) : null}
+                  {available != null ? (
+                    <p className="mt-0.5 text-xs leading-tight text-muted">
+                      {t('accounts.available')}{' '}
+                      <Amount value={available} hidden={hideValues} className="font-medium" />
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
-              {hasUsage && usage.status === 'ok' ? (
+              {detailChevron ? (
                 <span
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                  style={{
-                    color: 'var(--ok)',
-                    background: 'color-mix(in srgb, var(--ok) 14%, var(--bg-elevated))',
-                  }}
-                  title={t('accounts.status.ok')}
+                  className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-muted"
+                  style={{ background: 'color-mix(in srgb, var(--line) 80%, transparent)' }}
+                  aria-hidden
                 >
-                  <TrophyIcon size={11} />
-                  {t('accounts.status.ok')}
+                  <DetailChevron size={14} />
                 </span>
               ) : null}
-            </p>
-            <p className="text-sm text-muted">
-              {bank}
-              {formatLastFour(lastFour) ? ` · ${formatLastFour(lastFour)}` : ''}
-              {' · '}
-              {t(kind === 'credit' ? 'accounts.credit' : 'accounts.debit')}
-            </p>
+            </div>
           </div>
-        </div>
-        <div className="flex shrink-0 items-start gap-2">
-          {debt != null ? <Amount value={debt} hidden={hideValues} className="text-xl" /> : null}
-          {detailChevron ? (
-            <span
-              className="hidden h-7 w-7 items-center justify-center rounded-full text-muted lg:flex"
-              style={{ background: 'color-mix(in srgb, var(--line) 80%, transparent)' }}
-              aria-hidden
-            >
-              <DetailChevron size={14} />
-            </span>
+
+          {hasUsage ? (
+            <div className="mt-2.5 flex items-center gap-2.5">
+              <div
+                className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full"
+                style={{ background: 'color-mix(in srgb, var(--line) 70%, transparent)' }}
+                role="progressbar"
+                aria-valuenow={usageWidth}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={t('accounts.usage', {
+                  uses: usage.uses,
+                  required: usage.required,
+                })}
+              >
+                <div
+                  className="h-full rounded-full transition-[width] duration-300"
+                  style={{ width: `${usageWidth}%`, background: barColor }}
+                />
+              </div>
+              <p
+                className="flex shrink-0 items-center gap-1 text-xs font-medium leading-none"
+                style={{ color: statusColor }}
+              >
+                {usage.status === 'ok' ? <TrophyIcon size={11} /> : null}
+                <span>
+                  {t(`accounts.status.${usage.status}`)}
+                  {' · '}
+                  {t('accounts.usage', { uses: usage.uses, required: usage.required })}
+                </span>
+              </p>
+            </div>
           ) : null}
         </div>
       </div>
-      {available != null ? (
-        <p className="mt-1 text-sm text-muted">
-          {t('accounts.available')}: <Amount value={available} hidden={hideValues} />
-        </p>
-      ) : null}
-      {hasUsage ? (
-        <>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-teal-soft">
-            <div className="h-full rounded-full" style={{ width: `${usageWidth}%`, background: barColor }} />
-          </div>
-          <p className="mt-1 text-sm font-medium">
-            {t(`accounts.status.${usage.status}`)} ·{' '}
-            {t('accounts.usage', { uses: usage.uses, required: usage.required })}
-          </p>
-        </>
-      ) : (
-        <p className="mt-2 text-sm text-muted">{t('accounts.usageNone')}</p>
-      )}
     </Card>
   )
 }

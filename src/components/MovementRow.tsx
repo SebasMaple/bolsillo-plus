@@ -124,29 +124,38 @@ export function MovementRow({
       ? `${signedDelta > 0 ? '+' : signedDelta < 0 ? '−' : ''}${formatCop(Math.abs(signedDelta))}`
       : `${isIncome ? '+' : isExpense ? '−' : ''}${formatCop(movement.amount)}`
 
-  const whoDot =
+  const whoBadge =
     showWho ? (
-                      <OwnerDot userId={movement.createdBy} memberships={snapshot.memberships} size={22} />
+      <OwnerDot
+        userId={movement.createdBy}
+        memberships={snapshot.memberships}
+        size={18}
+        className="max-w-[6.5rem]"
+      />
     ) : null
 
   const inner = (
     <>
       <MovementAvatar category={category} accent={accent} type={movement.type} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className={`min-w-0 truncate font-medium ${voided ? 'line-through' : ''}`}>
-            {title}
-            {voided ? (
-              <span className="ml-1.5 text-xs font-semibold no-underline text-muted">
-                {t('month.voided')}
-              </span>
-            ) : null}
-          </p>
-          <span className={`shrink-0 font-serif tabular ${amountClass}`}>{amountLabel}</span>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className={`truncate font-medium leading-tight ${voided ? 'line-through' : ''}`}>
+              {title}
+              {voided ? (
+                <span className="ml-1.5 text-xs font-semibold no-underline text-muted">
+                  {t('month.voided')}
+                </span>
+              ) : null}
+            </p>
+            {subtitle ? <p className="mt-0.5 truncate text-sm text-muted">{subtitle}</p> : null}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <span className={`font-serif tabular leading-tight ${amountClass}`}>{amountLabel}</span>
+            {whoBadge}
+          </div>
         </div>
-        {subtitle ? <p className="truncate text-sm text-muted">{subtitle}</p> : null}
       </div>
-      {whoDot}
     </>
   )
 

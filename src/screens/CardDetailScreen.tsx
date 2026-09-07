@@ -7,10 +7,11 @@ import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { OwnerBadge } from '../components/OwnerBadge'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { Amount, Card, Chip, Empty } from '../components/ui'
+import { TrophyIcon } from '../components/TrophyIcon'
+import { Amount, Card, Empty } from '../components/ui'
+import { PeriodFilter } from '../components/PeriodFilter'
 import { creditCardBalance } from '../domain/balances'
 import {
-  CARD_PERIODS,
   cardPeriodSummary,
   movementDeltaForCard,
   resolveCardPeriod,
@@ -29,7 +30,7 @@ export function CardDetailScreen() {
   const navigate = useNavigate()
   const { snapshot } = useApp()
   const { openEdit } = useMovementSheet()
-  const [period, setPeriod] = useState<CardPeriodId>('30d')
+  const [period, setPeriod] = useState<CardPeriodId>('all')
   const [editing, setEditing] = useState(false)
   const today = zonedYmd()
 
@@ -65,6 +66,13 @@ export function CardDetailScreen() {
   const available =
     isCredit && card.creditLimit != null ? card.creditLimit - currentDebt : null
   const usage = cardUsageForMonth(card, snapshot.movements, today)
+  const hasUsage = (card.minUsesPerPeriod ?? 0) > 0
+  const usageStatusColor =
+    usage.status === 'ok'
+      ? 'var(--ok)'
+      : usage.status === 'risk' || usage.status === 'missed'
+        ? 'var(--danger)'
+        : 'var(--ink)'
   const bounds = resolveCardPeriod(period, today)
   const rows = summary?.rows ?? []
   const opening = summary?.opening ?? card.openingBalance
@@ -73,6 +81,7 @@ export function CardDetailScreen() {
   const linkedAccount = card.linkedAccountId
     ? snapshot.accounts.find((a) => a.id === card.linkedAccountId)
     : null
+  const last4 = formatLastFour(card.lastFour)
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
@@ -91,54 +100,73 @@ export function CardDetailScreen() {
         }
       />
 
-      <div className="mb-5 flex items-center gap-3">
-        <BankMark bank={card.bank} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm text-muted">
-              {t(isCredit ? 'accounts.credit' : 'accounts.debit')}
-              {card.bank ? ` · ${card.bank}` : ''}
-              {formatLastFour(card.lastFour) ? ` · ${formatLastFour(card.lastFour)}` : ''}
-            </p>
-            <OwnerBadge
-              ownerUserId={card.ownerUserId}
-              memberships={snapshot.memberships}
-              size={20}
-            />
+      <div className="mb-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <BankMark bank={card.bank} size={36} />
+            {isCredit || card.brand ? <CardBrandMark brand={card.brand} size={36} /> : null}
           </div>
-          {isCredit ? (
-            <Amount value={currentDebt} className="text-2xl" />
-          ) : (
-            <p className="font-serif text-2xl text-muted">
+          <OwnerBadge
+            ownerUserId={card.ownerUserId}
+            memberships={snapshot.memberships}
+            size={22}
+          />
+        </div>
+
+        <p className="mt-3 text-sm text-muted">
+          {t(isCredit ? 'accounts.credit' : 'accounts.debit')}
+          {card.bank ? ` · ${card.bank}` : ''}
+          {last4 ? ` · ${last4}` : ''}
+        </p>
+
+        {isCredit ? (
+          <>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
+              {t('accounts.currentDebt')}
+            </p>
+            <Amount value={currentDebt} className="mt-1 block text-3xl leading-none" />
+
+            {available != null || hasUsage ? (
+              <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-4">
+                {available != null ? (
+                  <div>
+                    <p className="text-xs text-muted">{t('accounts.available')}</p>
+                    <Amount value={available} className="mt-0.5 block text-lg leading-tight" />
+                  </div>
+                ) : null}
+                {hasUsage ? (
+                  <div>
+                    <p className="text-xs text-muted">{t('accounts.usageLabel')}</p>
+                    <p
+                      className="mt-0.5 flex items-center gap-1 font-serif text-lg tabular leading-tight"
+                      style={{ color: usageStatusColor }}
+                    >
+                      {usage.status === 'ok' ? <TrophyIcon size={14} /> : null}
+                      {t('accounts.usage', { uses: usage.uses, required: usage.required })}
+                    </p>
+                    {usage.status !== 'none' ? (
+                      <p className="mt-0.5 text-xs font-medium" style={{ color: usageStatusColor }}>
+                        {t(`accounts.status.${usage.status}`)}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
+              {t('accounts.linked')}
+            </p>
+            <p className="mt-1 font-serif text-3xl leading-none">
               {linkedAccount ? linkedAccount.name : t('accounts.debit')}
             </p>
-          )}
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-            {card.brand ? (
-              <span className="inline-flex items-center gap-1.5">
-                <CardBrandMark brand={card.brand} size={18} />
-                {t(`accounts.brands.${card.brand}`)}
-              </span>
-            ) : null}
-            {available != null ? (
-              <span>
-                {t('accounts.available')}: {formatCop(available)}
-              </span>
-            ) : null}
-            {card.minUsesPerPeriod != null ? (
-              <span>{t('accounts.usage', { uses: usage.uses, required: usage.required })}</span>
-            ) : null}
-          </div>
-        </div>
+          </>
+        )}
       </div>
 
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 no-scrollbar">
-        {CARD_PERIODS.map((id) => (
-          <Chip key={id} active={period === id} onClick={() => setPeriod(id)}>
-            {t(`accounts.periods.${id}`)}
-          </Chip>
-        ))}
-      </div>
+      <PeriodFilter value={period} onChange={setPeriod} />
 
       {isCredit ? (
         <Card className="mb-6 grid gap-3">
