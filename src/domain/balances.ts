@@ -1,4 +1,4 @@
-import type { Account, Card, Movement } from './types'
+import type { Account, Card, Movement, Property } from './types'
 import { ASSET_TYPES } from './types'
 
 export function isLive(movement: Movement): boolean {
@@ -53,7 +53,21 @@ export function creditCardBalance(card: Card, movements: Movement[]): number {
   return balance
 }
 
-export function netWorth(accounts: Account[], cards: Card[], movements: Movement[]) {
+/** Sum of non-archived property values. */
+export function propertyTotal(properties: Property[]): number {
+  return properties.reduce((sum, p) => {
+    if (p.archivedAt) return sum
+    return sum + p.value
+  }, 0)
+}
+
+export function netWorth(
+  accounts: Account[],
+  cards: Card[],
+  movements: Movement[],
+  properties: Property[] = [],
+  includeProperty = false,
+) {
   let assets = 0
   let debts = 0
   for (const account of accounts) {
@@ -68,14 +82,15 @@ export function netWorth(accounts: Account[], cards: Card[], movements: Movement
   for (const card of cards) {
     if (card.kind === 'credit') debts += Math.abs(creditCardBalance(card, movements))
   }
+  if (includeProperty) assets += propertyTotal(properties)
   return { assets, debts, net: assets - debts }
 }
 
 export type NetWorthItem = {
   id: string
   name: string
-  kind: 'account' | 'card'
-  /** Account type, or 'credit' for credit cards. */
+  kind: 'account' | 'card' | 'property'
+  /** Account type, 'credit' for credit cards, or PropertyKind. */
   subtype: string
   amount: number
   archived: boolean
@@ -86,13 +101,17 @@ export function netWorthBreakdown(
   accounts: Account[],
   cards: Card[],
   movements: Movement[],
+  properties: Property[] = [],
+  includeProperty = false,
 ): {
   assets: NetWorthItem[]
   debts: NetWorthItem[]
+  properties: NetWorthItem[]
   totals: { assets: number; debts: number; net: number }
 } {
   const assetItems: NetWorthItem[] = []
   const debtItems: NetWorthItem[] = []
+  const propertyItems: NetWorthItem[] = []
 
   for (const account of accounts) {
     const raw = accountBalance(account, movements, cards)
@@ -121,12 +140,24 @@ export function netWorthBreakdown(
     })
   }
 
+  for (const property of properties) {
+    propertyItems.push({
+      id: property.id,
+      name: property.name,
+      kind: 'property',
+      subtype: property.kind,
+      amount: property.value,
+      archived: !!property.archivedAt,
+    })
+  }
+
   const byAmountDesc = (a: NetWorthItem, b: NetWorthItem) => b.amount - a.amount
   assetItems.sort(byAmountDesc)
   debtItems.sort(byAmountDesc)
+  propertyItems.sort(byAmountDesc)
 
-  const totals = netWorth(accounts, cards, movements)
-  return { assets: assetItems, debts: debtItems, totals }
+  const totals = netWorth(accounts, cards, movements, properties, includeProperty)
+  return { assets: assetItems, debts: debtItems, properties: propertyItems, totals }
 }
 
 export function monthSpend(movements: Movement[], yearMonth: string): number {

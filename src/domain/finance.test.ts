@@ -3,7 +3,7 @@ import { accountBalance, creditCardBalance, netWorth, netWorthBreakdown, pocketB
 import { cardUsageForMonth } from './cardUsage'
 import { formatCop } from './money'
 import { validateMovement } from './validate'
-import type { Account, Card, Movement, Pocket } from './types'
+import type { Account, Card, Movement, Pocket, Property } from './types'
 
 const now = '2026-09-02T12:00:00.000Z'
 
@@ -50,6 +50,7 @@ function movement(partial: Partial<Movement> & Pick<Movement, 'id' | 'type' | 'a
     cardId: null,
     pocketId: null,
     categoryId: null,
+    companyId: null,
     allocateDirection: null,
     createdBy: 'u',
     voidedAt: null,
@@ -149,6 +150,33 @@ describe('balances', () => {
     expect(assets).toBe(1_000_000)
     expect(debts).toBe(482_500)
     expect(net).toBe(517_500)
+  })
+
+  it('adds property to net worth only when includeProperty is true', () => {
+    const car: Property = {
+      id: 'car1',
+      householdId: 'h',
+      name: 'Mazda',
+      kind: 'car',
+      value: 40_000_000,
+      ownerUserId: null,
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    const without = netWorth([checking], [], [], [car], false)
+    expect(without.assets).toBe(1_000_000)
+    expect(without.net).toBe(1_000_000)
+
+    const withProp = netWorth([checking], [], [], [car], true)
+    expect(withProp.assets).toBe(41_000_000)
+    expect(withProp.net).toBe(41_000_000)
+
+    const breakdown = netWorthBreakdown([checking], [], [], [car], false)
+    expect(breakdown.totals.net).toBe(1_000_000)
+    expect(breakdown.properties).toEqual([
+      expect.objectContaining({ id: 'car1', kind: 'property', amount: 40_000_000 }),
+    ])
   })
 
   it('tracks pocket envelopes independently of accounts', () => {

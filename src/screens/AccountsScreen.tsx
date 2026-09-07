@@ -8,7 +8,7 @@ import { CardForm } from '../components/CardForm'
 import { DetailChevron } from '../components/DetailChevron'
 import { OwnerBadge } from '../components/OwnerBadge'
 import { ViewScopeControl } from '../components/ViewScopeControl'
-import { Amount, Button, Card } from '../components/ui'
+import { Amount, Card, SectionEmpty } from '../components/ui'
 import { accountBalance, creditCardBalance } from '../domain/balances'
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { formatLastFour } from '../domain/money'
@@ -251,31 +251,6 @@ function SectionHeading({
           </svg>
         </button>
       </div>
-    </div>
-  )
-}
-
-function SectionEmpty({
-  body,
-  actionLabel,
-  onAction,
-}: {
-  body: string
-  actionLabel: string
-  onAction: () => void
-}) {
-  return (
-    <div
-      className="rounded-3xl px-4 py-8 text-center"
-      style={{
-        background: 'color-mix(in srgb, var(--teal) 8%, var(--bg-elevated))',
-        border: '1px dashed color-mix(in srgb, var(--teal) 28%, var(--line))',
-      }}
-    >
-      <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">{body}</p>
-      <Button className="mt-4" onClick={onAction}>
-        {actionLabel}
-      </Button>
     </div>
   )
 }

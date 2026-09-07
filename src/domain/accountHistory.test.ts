@@ -36,6 +36,7 @@ function movement(partial: Partial<Movement> & Pick<Movement, 'id' | 'type' | 'a
     cardId: null,
     pocketId: null,
     categoryId: null,
+    companyId: null,
     allocateDirection: null,
     createdBy: 'u',
     voidedAt: null,

@@ -1,4 +1,13 @@
-import type { Account, Card, Category, Membership, Movement, Pocket } from './types'
+import type {
+  Account,
+  Card,
+  Category,
+  Company,
+  Membership,
+  Movement,
+  Pocket,
+  Property,
+} from './types'
 import { POCKET_COLORS } from './types'
 import { newId, nowIso } from './ids'
 import { addMonths, monthBounds, monthKey, zonedYmd } from './periods'
@@ -11,6 +20,8 @@ export interface DemoSeed {
   accounts: Account[]
   cards: Card[]
   pockets: Pocket[]
+  properties: Property[]
+  companies: Company[]
   movements: Movement[]
 }
 
@@ -51,8 +62,8 @@ export function buildDemoSeed(input: {
   const partner: Membership = {
     householdId: input.householdId,
     userId: DEMO_PARTNER_USER_ID,
-    displayName: input.locale === 'en' ? 'Camila Restrepo' : 'Camila Restrepo',
-    friendlyName: 'Cami',
+    displayName: 'Adriana Guzmán',
+    friendlyName: 'Adri',
     locale: input.locale,
     createdAt: now,
     updatedAt: now,
@@ -86,13 +97,13 @@ export function buildDemoSeed(input: {
     updatedAt: now,
   }
 
-  // —— Partner ——
-  const partnerChecking: Account = {
+  // —— Partner (Adri) ——
+  const partnerSavings: Account = {
     id: newId(),
     householdId: input.householdId,
-    name: 'Cuenta nómina Cami',
-    type: 'checking',
-    bank: 'Davivienda',
+    name: 'Ahorros Adri',
+    type: 'savings',
+    bank: 'Bancolombia',
     lastFour: '3390',
     openingBalance: 1_850_000,
     ownerUserId: DEMO_PARTNER_USER_ID,
@@ -100,14 +111,27 @@ export function buildDemoSeed(input: {
     createdAt: now,
     updatedAt: now,
   }
-  const partnerCash: Account = {
+  const partnerPension: Account = {
     id: newId(),
     householdId: input.householdId,
-    name: 'Efectivo Cami',
-    type: 'cash',
-    bank: null,
+    name: 'Pensión Adri',
+    type: 'savings',
+    bank: 'Davivienda',
+    lastFour: '8841',
+    openingBalance: 12_400_000,
+    ownerUserId: DEMO_PARTNER_USER_ID,
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+  const partnerInvestments: Account = {
+    id: newId(),
+    householdId: input.householdId,
+    name: 'Inversiones Adri',
+    type: 'investment',
+    bank: 'Porvenir',
     lastFour: null,
-    openingBalance: 95_000,
+    openingBalance: 28_750_000,
     ownerUserId: DEMO_PARTNER_USER_ID,
     archivedAt: null,
     createdAt: now,
@@ -166,14 +190,14 @@ export function buildDemoSeed(input: {
   const partnerDebit: Card = {
     id: newId(),
     householdId: input.householdId,
-    name: 'Débito Cami',
-    bank: 'Davivienda',
+    name: 'Débito Adri',
+    bank: 'Bancolombia',
     kind: 'debit',
     brand: 'mastercard',
     lastFour: '3390',
     creditLimit: null,
     minUsesPerPeriod: null,
-    linkedAccountId: partnerChecking.id,
+    linkedAccountId: partnerSavings.id,
     openingBalance: 0,
     ownerUserId: DEMO_PARTNER_USER_ID,
     archivedAt: null,
@@ -183,8 +207,8 @@ export function buildDemoSeed(input: {
   const partnerCredit: Card = {
     id: newId(),
     householdId: input.householdId,
-    name: 'Mastercard Cami',
-    bank: 'Davivienda',
+    name: 'Mastercard Adri',
+    bank: 'Bancolombia',
     kind: 'credit',
     brand: 'mastercard',
     lastFour: '5512',
@@ -229,6 +253,28 @@ export function buildDemoSeed(input: {
     updatedAt: now,
   }
 
+  const kiaPicanto: Property = {
+    id: newId(),
+    householdId: input.householdId,
+    name: 'Kia Picanto',
+    kind: 'car',
+    value: 55_000_000,
+    ownerUserId: null,
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  const mapleHub: Company = {
+    id: newId(),
+    householdId: input.householdId,
+    name: 'MapleHub SAS',
+    taxId: '901676855-1',
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+
   const mk = (
     createdBy: string,
     partial: Pick<Movement, 'type' | 'amount' | 'occurredOn'> &
@@ -256,13 +302,14 @@ export function buildDemoSeed(input: {
     cardId: null,
     pocketId: null,
     categoryId: null,
+    companyId: null,
     allocateDirection: null,
     description: '',
     ...partial,
   })
 
   const me = input.userId
-  const cami = DEMO_PARTNER_USER_ID
+  const adri = DEMO_PARTNER_USER_ID
 
   const movements: Movement[] = [
     // —— Previous month: you ——
@@ -307,25 +354,25 @@ export function buildDemoSeed(input: {
       description: 'Apartado vacaciones',
     }),
 
-    // —— Previous month: Cami ——
-    mk(cami, {
+    // —— Previous month: Adri ——
+    mk(adri, {
       type: 'income',
       amount: 3_600_000,
       occurredOn: inPrev(1),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       categoryId: cat.salary,
-      description: 'Nómina Cami',
+      description: 'Nómina Adri',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 142_000,
       occurredOn: inPrev(7),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       cardId: partnerDebit.id,
       categoryId: cat.groceries ?? cat.food,
       description: 'Mercado Éxito',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 68_000,
       occurredOn: inPrev(14),
@@ -333,13 +380,21 @@ export function buildDemoSeed(input: {
       categoryId: cat.restaurant ?? cat.food,
       description: 'Almuerzo',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'transfer',
       amount: 300_000,
       occurredOn: inPrev(20),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       toAccountId: sharedSavings.id,
       description: 'Aporte ahorros',
+    }),
+    mk(adri, {
+      type: 'transfer',
+      amount: 200_000,
+      occurredOn: inPrev(25),
+      accountId: partnerSavings.id,
+      toAccountId: partnerPension.id,
+      description: 'Aporte pensión',
     }),
 
     // —— This month: you ——
@@ -441,41 +496,41 @@ export function buildDemoSeed(input: {
       description: 'Farmacia',
     }),
 
-    // —— This month: Cami ——
-    mk(cami, {
+    // —— This month: Adri ——
+    mk(adri, {
       type: 'income',
       amount: 3_600_000,
       occurredOn: inThis(1),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       categoryId: cat.salary,
-      description: 'Nómina Cami',
+      description: 'Nómina Adri',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 600_000,
       occurredOn: inThis(2),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       categoryId: cat.housing,
       description: 'Mitad arriendo',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 198_400,
       occurredOn: inThis(Math.min(4, day)),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       cardId: partnerDebit.id,
       categoryId: cat.groceries ?? cat.food,
       description: 'Mercado Carulla',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 35_000,
       occurredOn: inThis(Math.min(5, day)),
-      accountId: partnerCash.id,
+      accountId: partnerSavings.id,
       categoryId: cat.transport,
       description: 'TransMilenio',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 110_000,
       occurredOn: inThis(Math.min(6, day)),
@@ -483,7 +538,7 @@ export function buildDemoSeed(input: {
       categoryId: cat.utilities,
       description: 'Gas + agua',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 89_000,
       occurredOn: inThis(Math.min(8, day)),
@@ -491,23 +546,31 @@ export function buildDemoSeed(input: {
       categoryId: cat.leisure,
       description: 'Yoga',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'transfer',
       amount: 400_000,
       occurredOn: inThis(Math.min(9, day)),
-      accountId: partnerChecking.id,
+      accountId: partnerSavings.id,
       toAccountId: sharedSavings.id,
       description: 'Aporte ahorros',
     }),
-    mk(cami, {
+    mk(adri, {
+      type: 'transfer',
+      amount: 250_000,
+      occurredOn: inThis(Math.min(10, day)),
+      accountId: partnerSavings.id,
+      toAccountId: partnerInvestments.id,
+      description: 'Aporte Porvenir',
+    }),
+    mk(adri, {
       type: 'pocket_allocate',
       amount: 150_000,
       occurredOn: inThis(Math.min(10, day)),
       pocketId: vacation.id,
       allocateDirection: 'in',
-      description: 'Apartado vacaciones Cami',
+      description: 'Apartado vacaciones Adri',
     }),
-    mk(cami, {
+    mk(adri, {
       type: 'expense',
       amount: 54_500,
       occurredOn: inThis(day),
@@ -519,9 +582,18 @@ export function buildDemoSeed(input: {
 
   return {
     memberships: [partner],
-    accounts: [myChecking, myCash, partnerChecking, partnerCash, sharedSavings],
+    accounts: [
+      myChecking,
+      myCash,
+      partnerSavings,
+      partnerPension,
+      partnerInvestments,
+      sharedSavings,
+    ],
     cards: [myDebit, myCredit, partnerDebit, partnerCredit],
     pockets: [vacation, emergency, gifts],
+    properties: [kiaPicanto],
+    companies: [mapleHub],
     movements,
   }
 }

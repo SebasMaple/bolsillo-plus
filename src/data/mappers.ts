@@ -2,10 +2,12 @@ import type {
   Account,
   Card,
   Category,
+  Company,
   Household,
   Membership,
   Movement,
   Pocket,
+  Property,
 } from '../domain/types'
 
 export function toSnakeHousehold(row: Household) {
@@ -205,6 +207,7 @@ export function toSnakeMovement(row: Movement) {
     card_id: row.cardId,
     pocket_id: row.pocketId,
     category_id: row.categoryId,
+    company_id: row.companyId,
     allocate_direction: row.allocateDirection,
     created_by: row.createdBy,
     voided_at: row.voidedAt,
@@ -226,9 +229,62 @@ export function fromSnakeMovement(row: Record<string, unknown>): Movement {
     cardId: (row.card_id as string | null) ?? null,
     pocketId: (row.pocket_id as string | null) ?? null,
     categoryId: (row.category_id as string | null) ?? null,
+    companyId: (row.company_id as string | null) ?? null,
     allocateDirection: (row.allocate_direction as Movement['allocateDirection']) ?? null,
     createdBy: String(row.created_by),
     voidedAt: (row.voided_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function toSnakeProperty(row: Property) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    name: row.name,
+    kind: row.kind,
+    value: row.value,
+    owner_user_id: row.ownerUserId,
+    archived_at: row.archivedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeProperty(row: Record<string, unknown>): Property {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    name: String(row.name),
+    kind: row.kind as Property['kind'],
+    value: Number(row.value),
+    ownerUserId: row.owner_user_id == null ? null : String(row.owner_user_id),
+    archivedAt: (row.archived_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function toSnakeCompany(row: Company) {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    name: row.name,
+    tax_id: row.taxId,
+    archived_at: row.archivedAt,
+    created_at: row.createdAt,
+    updated_at: row.updatedAt,
+  }
+}
+
+export function fromSnakeCompany(row: Record<string, unknown>): Company {
+  return {
+    id: String(row.id),
+    householdId: String(row.household_id),
+    name: String(row.name),
+    taxId: row.tax_id == null || row.tax_id === '' ? null : String(row.tax_id),
+    archivedAt: (row.archived_at as string | null) ?? null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   }

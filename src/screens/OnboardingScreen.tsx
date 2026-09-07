@@ -6,6 +6,11 @@ import { createHousehold, currentUserId } from '../data/repo'
 import { db, deleteMeta } from '../data/db'
 import { isCloudEnabled, supabase } from '../data/supabase'
 import { joinHouseholdCloud } from '../data/sync'
+import {
+  THEME_PALETTES,
+  THEME_SWATCHES,
+  type ThemePalette,
+} from '../domain/theme'
 import i18n from '../i18n'
 import { useApp } from '../state/AppProvider'
 import { log, logError } from '../lib/log'
@@ -17,7 +22,7 @@ import { log, logError } from '../lib/log'
  */
 export function OnboardingScreen() {
   const { t } = useTranslation()
-  const { refreshAuth, user } = useApp()
+  const { refreshAuth, user, theme, setTheme, palette, setPalette } = useApp()
   const navigate = useNavigate()
 
   // Signs out and goes back to the welcome screen.
@@ -34,8 +39,9 @@ export function OnboardingScreen() {
   }
 
   // Step 1: pick your display name.
-  // Step 2: create a household or join one with a code.
-  type Step = 'name' | 'household'
+  // Step 2: pick appearance (mode + palette).
+  // Step 3: create a household or join one with a code.
+  type Step = 'name' | 'theme' | 'household'
   const [step, setStep] = useState<Step>('name')
   const [mode, setMode] = useState<'create' | 'join'>('create')
 
@@ -98,6 +104,8 @@ export function OnboardingScreen() {
     }
   }
 
+  const stepIndex = step === 'name' ? 0 : step === 'theme' ? 1 : 2
+
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col px-6 pb-[calc(40px+var(--safe-bottom))] pt-[calc(48px+var(--safe-top))]">
 
@@ -105,9 +113,11 @@ export function OnboardingScreen() {
       <div className="flex items-center justify-between">
         {/* Step dots */}
         <div className="flex items-center gap-2">
-          <StepDot active={step === 'name'} done={step === 'household'} />
+          <StepDot active={stepIndex === 0} done={stepIndex > 0} />
           <div className="h-px w-6 bg-line" />
-          <StepDot active={step === 'household'} done={false} />
+          <StepDot active={stepIndex === 1} done={stepIndex > 1} />
+          <div className="h-px w-6 bg-line" />
+          <StepDot active={stepIndex === 2} done={false} />
         </div>
 
         {/* X — signs out and returns to welcome */}
@@ -127,14 +137,14 @@ export function OnboardingScreen() {
         /* ── Step 1: Who are you? ───────────────────────── */
         <div className="flex flex-1 flex-col">
           <div className="mt-8">
-            <p className="text-xs font-bold tracking-[0.18em] text-teal">{t('onboarding.step1of2')}</p>
+            <p className="text-xs font-bold tracking-[0.18em] text-teal">{t('onboarding.step1of3')}</p>
             <h1 className="mt-2 font-serif text-3xl leading-snug">{t('onboarding.nameTitle')}</h1>
             <p className="mt-2 text-sm text-muted">{t('onboarding.nameSub')}</p>
           </div>
 
           <form
             className="mt-8 grid gap-4"
-            onSubmit={(e) => { e.preventDefault(); if (canAdvance) setStep('household') }}
+            onSubmit={(e) => { e.preventDefault(); if (canAdvance) setStep('theme') }}
           >
             <Field label={t('onboarding.yourName')}>
               <TextInput
@@ -145,17 +155,7 @@ export function OnboardingScreen() {
                     ? t('common.example', { value: emailHint })
                     : t('onboarding.yourNameHint')
                 }
-                onChange={(e) => {
-                  const next = e.target.value
-                  setDisplayName(next)
-                  // Prefill friendly name from the first word once, while still empty/matching.
-                  const first = next.trim().split(/\s+/).filter(Boolean)[0] ?? ''
-                  setFriendlyName((prev) => {
-                    const prevFirst = displayName.trim().split(/\s+/).filter(Boolean)[0] ?? ''
-                    if (!prev.trim() || prev.trim() === prevFirst) return first
-                    return prev
-                  })
-                }}
+                onChange={(e) => setDisplayName(e.target.value)}
               />
             </Field>
             <Field label={t('onboarding.friendlyName')}>
@@ -171,11 +171,78 @@ export function OnboardingScreen() {
             </Button>
           </form>
         </div>
-      ) : (
-        /* ── Step 2: Household ──────────────────────────── */
+      ) : step === 'theme' ? (
+        /* ── Step 2: Appearance ─────────────────────────── */
         <div className="flex flex-1 flex-col">
           <div className="mt-8">
-            <p className="text-xs font-bold tracking-[0.18em] text-teal">{t('onboarding.step2of2')}</p>
+            <p className="text-xs font-bold tracking-[0.18em] text-teal">{t('onboarding.step2of3')}</p>
+            <h1 className="mt-2 font-serif text-3xl leading-snug">{t('onboarding.themeTitle')}</h1>
+            <p className="mt-2 text-sm text-muted">{t('onboarding.themeSub')}</p>
+          </div>
+
+          <div className="mt-8 grid gap-5">
+            <div>
+              <p className="text-sm font-semibold">{t('settings.appearance')}</p>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {(['system', 'light', 'dark'] as const).map((item) => (
+                  <Button
+                    key={item}
+                    variant={theme === item ? 'primary' : 'ghost'}
+                    onClick={() => {
+                      setTheme(item)
+                      // Auto always uses Forest for both OS light and dark.
+                      if (item === 'system') setPalette('forest')
+                    }}
+                  >
+                    {t(
+                      item === 'system'
+                        ? 'settings.themeSystem'
+                        : item === 'light'
+                          ? 'settings.themeLight'
+                          : 'settings.themeDark',
+                    )}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm font-semibold">{t('settings.themeColors')}</p>
+              <p className="mt-1 text-sm text-muted">{t('settings.themeColorsHint')}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {THEME_PALETTES.map((id) => (
+                  <PaletteSwatch
+                    key={id}
+                    id={id}
+                    selected={palette === id}
+                    label={t(PALETTE_LABEL_KEY[id])}
+                    onSelect={() => setPalette(id)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <Button className="w-full" type="button" onClick={() => setStep('household')}>
+              {t('onboarding.next')}
+            </Button>
+          </div>
+
+          <button
+            type="button"
+            className="mt-4 flex items-center gap-1 text-sm text-muted"
+            onClick={() => setStep('name')}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            {t('common.back')}
+          </button>
+        </div>
+      ) : (
+        /* ── Step 3: Household ──────────────────────────── */
+        <div className="flex flex-1 flex-col">
+          <div className="mt-8">
+            <p className="text-xs font-bold tracking-[0.18em] text-teal">{t('onboarding.step3of3')}</p>
             <h1 className="mt-2 font-serif text-3xl leading-snug">
               {t('onboarding.householdTitle', { name: friendlyName.trim() || displayName.trim() })}
             </h1>
@@ -233,11 +300,11 @@ export function OnboardingScreen() {
             </Button>
           </form>
 
-          {/* Back to step 1 */}
+          {/* Back to theme step */}
           <button
             type="button"
             className="mt-4 flex items-center gap-1 text-sm text-muted"
-            onClick={() => setStep('name')}
+            onClick={() => setStep('theme')}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 18l-6-6 6-6" />
@@ -289,6 +356,63 @@ function ModeCard({
       <span className="text-2xl">{emoji}</span>
       <span className={`mt-2 text-sm font-semibold ${active ? 'text-teal' : 'text-ink'}`}>{label}</span>
       <span className="mt-0.5 text-xs text-muted leading-snug">{hint}</span>
+    </button>
+  )
+}
+
+const PALETTE_LABEL_KEY: Record<ThemePalette, string> = {
+  forest: 'settings.paletteForest',
+  cursor: 'settings.paletteCursor',
+  rose: 'settings.paletteRose',
+  crimson: 'settings.paletteCrimson',
+  coral: 'settings.paletteCoral',
+  wine: 'settings.paletteWine',
+  rust: 'settings.paletteRust',
+}
+
+function PaletteSwatch({
+  id,
+  selected,
+  label,
+  onSelect,
+}: {
+  id: ThemePalette
+  selected: boolean
+  label: string
+  onSelect: () => void
+}) {
+  const { light, dark } = THEME_SWATCHES[id]
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      aria-label={label}
+      className={[
+        'flex flex-col gap-2 rounded-2xl border-2 p-2 text-left transition active:scale-[0.98]',
+        selected ? 'border-teal' : 'border-line',
+      ].join(' ')}
+      style={
+        selected
+          ? { background: 'color-mix(in srgb, var(--teal) 10%, var(--bg-elevated))' }
+          : { background: 'var(--bg-elevated)' }
+      }
+    >
+      <span className="flex h-12 overflow-hidden rounded-xl border border-line" aria-hidden>
+        <span className="relative flex w-1/2 flex-col" style={{ background: light.bg }}>
+          <span
+            className="mt-auto h-3 w-full"
+            style={{ background: light.accent }}
+          />
+        </span>
+        <span className="relative flex w-1/2 flex-col" style={{ background: dark.bg }}>
+          <span
+            className="mt-auto h-3 w-full"
+            style={{ background: dark.accent }}
+          />
+        </span>
+      </span>
+      <span className="px-0.5 text-xs font-semibold text-ink">{label}</span>
     </button>
   )
 }

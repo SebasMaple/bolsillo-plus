@@ -22,6 +22,7 @@ function movement(partial: Partial<Movement> & Pick<Movement, 'id' | 'type' | 'a
     cardId: null,
     pocketId: null,
     categoryId: null,
+    companyId: null,
     allocateDirection: null,
     createdBy: 'u',
     voidedAt: null,
@@ -114,6 +115,31 @@ describe('monthAnalytics', () => {
       { ...emptyMonthFilters(), categoryId: 'food' },
       categories,
     )
+    expect(filtered.map((m) => m.id)).toEqual(['a'])
+  })
+
+  it('filters by companyId', () => {
+    const rows = [
+      movement({
+        id: 'a',
+        type: 'expense',
+        amount: 1000,
+        occurredOn: '2026-09-01',
+        companyId: 'co1',
+      }),
+      movement({
+        id: 'b',
+        type: 'expense',
+        amount: 500,
+        occurredOn: '2026-09-02',
+        companyId: 'co2',
+      }),
+      movement({ id: 'c', type: 'expense', amount: 200, occurredOn: '2026-09-03' }),
+    ]
+    const filtered = filterMonthMovements(rows, '2026-09', {
+      ...emptyMonthFilters(),
+      companyId: 'co1',
+    })
     expect(filtered.map((m) => m.id)).toEqual(['a'])
   })
 })

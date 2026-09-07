@@ -6,6 +6,8 @@ import { AccountDetailScreen } from './screens/AccountDetailScreen'
 import { AccountsScreen } from './screens/AccountsScreen'
 import { CardDetailScreen } from './screens/CardDetailScreen'
 import { CategoriesScreen } from './screens/CategoriesScreen'
+import { CompaniesScreen } from './screens/CompaniesScreen'
+import { CompanyDetailScreen } from './screens/CompanyDetailScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { GuideScreen } from './screens/GuideScreen'
 import { LoginScreen } from './screens/LoginScreen'
@@ -13,6 +15,7 @@ import { MonthScreen } from './screens/MonthScreen'
 import { MoreScreen } from './screens/MoreScreen'
 import { NetWorthScreen } from './screens/NetWorthScreen'
 import { PocketsScreen } from './screens/PocketsScreen'
+import { PropertyScreen } from './screens/PropertyScreen'
 import { WelcomeScreen } from './screens/WelcomeScreen'
 import { AppProvider, useApp } from './state/AppProvider'
 import { MovementSheetProvider, useMovementSheet } from './state/movementSheet'
@@ -111,6 +114,9 @@ function AuthenticatedRoutes({ hasHousehold }: { hasHousehold: boolean }) {
           <Route path="/accounts/:accountId" element={<RequireHousehold><AccountDetailScreen /></RequireHousehold>} />
           <Route path="/cards/:cardId" element={<RequireHousehold><CardDetailScreen /></RequireHousehold>} />
           <Route path="/pockets"    element={<RequireHousehold><PocketsScreen /></RequireHousehold>} />
+          <Route path="/property"   element={<RequireHousehold><PropertyScreen /></RequireHousehold>} />
+          <Route path="/companies"  element={<RequireHousehold><CompaniesScreen /></RequireHousehold>} />
+          <Route path="/companies/:companyId" element={<RequireHousehold><CompanyDetailScreen /></RequireHousehold>} />
           <Route path="/categories" element={<RequireHousehold><CategoriesScreen /></RequireHousehold>} />
           <Route path="/more"       element={<RequireHousehold><MoreScreen /></RequireHousehold>} />
           <Route path="/guide"      element={<GuideScreen />} />

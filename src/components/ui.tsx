@@ -1,4 +1,4 @@
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { digitsFromInput, formatCop } from '../domain/money'
 import { HIDDEN_AMOUNT } from '../lib/hideValues'
 
@@ -123,6 +123,34 @@ export function Empty({
       </div>
       <p className="max-w-xs font-serif text-2xl leading-snug">{title}</p>
       {body ? <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{body}</p> : null}
+    </div>
+  )
+}
+
+/** Dashed teal empty state with CTA — used on accounts / property / companies lists. */
+export function SectionEmpty({
+  body,
+  actionLabel,
+  onAction,
+  className = '',
+}: {
+  body: string
+  actionLabel: string
+  onAction: () => void
+  className?: string
+}) {
+  return (
+    <div
+      className={`rounded-3xl px-4 py-8 text-center ${className}`}
+      style={{
+        background: 'color-mix(in srgb, var(--teal) 8%, var(--bg-elevated))',
+        border: '1px dashed color-mix(in srgb, var(--teal) 28%, var(--line))',
+      }}
+    >
+      <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">{body}</p>
+      <Button className="mt-4" onClick={onAction}>
+        {actionLabel}
+      </Button>
     </div>
   )
 }
@@ -257,6 +285,7 @@ export function MoneyInput({
   autoFocus,
   disabled,
   className = '',
+  inputRef,
 }: {
   value: string
   onChange: (digits: string) => void
@@ -264,9 +293,11 @@ export function MoneyInput({
   autoFocus?: boolean
   disabled?: boolean
   className?: string
+  inputRef?: Ref<HTMLInputElement>
 }) {
   return (
     <input
+      ref={inputRef}
       inputMode="numeric"
       autoComplete="off"
       autoFocus={autoFocus}

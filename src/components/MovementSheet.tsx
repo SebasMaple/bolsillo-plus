@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { saveMovement } from '../data/repo'
 import { cardUsageForMonth } from '../domain/cardUsage'
@@ -19,7 +19,7 @@ import { validateMovement } from '../domain/validate'
 import { BankMark, CardBrandMark, CashMark } from './BrandMark'
 import { CategoryPicker } from './CategoryPicker'
 import { OwnerBadge } from './OwnerBadge'
-import { Button, Field, MoneyInput, Sheet, TextInput } from './ui'
+import { Button, Chip, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { DateField } from './DateField'
 import { Keypad } from './Keypad'
 import { TrophyIcon } from './TrophyIcon'
@@ -64,12 +64,15 @@ export function MovementSheet({
   const [allocateDirection, setAllocateDirection] = useState<'in' | 'out'>('in')
   const [description, setDescription]         = useState('')
   const [occurredOn, setOccurredOn]           = useState(zonedYmd())
+  const [companyId, setCompanyId]             = useState<string | null>(null)
   const [error, setError]                     = useState<string | null>(null)
+  const amountInputRef = useRef<HTMLInputElement>(null)
 
   const accounts = snapshot.accounts.filter((a) => !a.archivedAt)
   const cards    = snapshot.cards.filter((c) => !c.archivedAt)
   const creditCards = cards.filter((c) => c.kind === 'credit')
   const pockets  = snapshot.pockets.filter((p) => !p.archivedAt)
+  const companies = snapshot.companies.filter((c) => !c.archivedAt)
   const today = zonedYmd()
   const isEdit = Boolean(existing)
   const isVoided = Boolean(existing?.voidedAt)
@@ -90,6 +93,7 @@ export function MovementSheet({
       setAllocateDirection(existing.allocateDirection ?? 'in')
       setDescription(existing.description)
       setOccurredOn(existing.occurredOn)
+      setCompanyId(existing.companyId)
       if (existing.cardId) setPayVia('credit')
       else if (existing.pocketId && (existing.type === 'expense' || existing.type === 'income')) {
         setPayVia('pocket')
@@ -107,11 +111,19 @@ export function MovementSheet({
       setAllocateDirection('in')
       setDescription('')
       setOccurredOn(zonedYmd())
+      setCompanyId(null)
     }
     setError(null)
     // Only re-hydrate when opening or switching movement — not on every snapshot tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- existing read intentionally at open/id change
   }, [open, existingId])
+
+  // Desktop: focus amount when opening a new movement (after category search no longer steals it).
+  useEffect(() => {
+    if (!open || isEdit || readOnly) return
+    const id = window.setTimeout(() => amountInputRef.current?.focus(), 0)
+    return () => window.clearTimeout(id)
+  }, [open, existingId, isEdit, readOnly])
 
   const categories = useMemo(
     () =>
@@ -171,6 +183,8 @@ export function MovementSheet({
       cardId:      draft.cardId,
       pocketId:    draft.pocketId,
       categoryId:  draft.categoryId,
+      companyId:
+        draft.type === 'expense' || draft.type === 'income' ? companyId : null,
       allocateDirection: draft.allocateDirection,
       createdBy: existing?.createdBy ?? userId,
       voidedAt:  existing?.voidedAt ?? null,
@@ -260,6 +274,29 @@ export function MovementSheet({
       />
     </Section>
   ) : null
+
+  const companySection =
+    (type === 'expense' || type === 'income') && companies.length > 0 ? (
+      <Section label={t('movement.company')}>
+        <div className="flex flex-wrap gap-2">
+          <Chip
+            active={companyId == null}
+            onClick={() => !readOnly && setCompanyId(null)}
+          >
+            {t('movement.noCompany')}
+          </Chip>
+          {companies.map((c) => (
+            <Chip
+              key={c.id}
+              active={companyId === c.id}
+              onClick={() => !readOnly && setCompanyId(c.id)}
+            >
+              {c.name}
+            </Chip>
+          ))}
+        </div>
+      </Section>
+    ) : null
 
   const activePayVia = needsPayViaChoice ? payVia : payModes[0] ?? null
   const showCreditOptions = activePayVia === 'credit'
@@ -412,6 +449,7 @@ export function MovementSheet({
       <div className="hidden lg:block">
         <Field label={t('movement.amount')}>
           <MoneyInput
+            inputRef={amountInputRef}
             autoFocus={!isEdit}
             value={digits}
             onChange={readOnly ? () => undefined : setDigits}
@@ -424,6 +462,7 @@ export function MovementSheet({
       <div className="mt-6 grid min-w-0 gap-6">
         {conceptField}
         {categorySection}
+        {companySection}
         {contextFields}
         {dateField}
       </div>

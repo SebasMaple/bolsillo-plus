@@ -2,30 +2,44 @@ import type {
   Account,
   Card,
   Category,
+  Company,
   Household,
   Membership,
   Movement,
   Pocket,
+  Property,
 } from '../domain/types'
 import { TIMEZONE } from '../domain/types'
 import { newId, nowIso, randomInviteCode } from '../domain/ids'
 import { seedCategories } from '../domain/seedCategories'
 import { buildDemoSeed } from '../domain/seedDemoData'
+import { demoToolsEnabled } from '../lib/demoTools'
 import { log } from '../lib/log'
 import { db, getMeta, setMeta } from './db'
 import { queueWrite } from './outbox'
 
 export async function loadSnapshot(householdId: string) {
-  const [household, membershipsRaw, accounts, cards, pockets, categories, movements] =
-    await Promise.all([
-      db.households.get(householdId),
-      db.memberships.where('householdId').equals(householdId).toArray(),
-      db.accounts.where('householdId').equals(householdId).toArray(),
-      db.cards.where('householdId').equals(householdId).toArray(),
-      db.pockets.where('householdId').equals(householdId).toArray(),
-      db.categories.where('householdId').equals(householdId).toArray(),
-      db.movements.where('householdId').equals(householdId).toArray(),
-    ])
+  const [
+    household,
+    membershipsRaw,
+    accounts,
+    cards,
+    pockets,
+    categories,
+    properties,
+    companies,
+    movements,
+  ] = await Promise.all([
+    db.households.get(householdId),
+    db.memberships.where('householdId').equals(householdId).toArray(),
+    db.accounts.where('householdId').equals(householdId).toArray(),
+    db.cards.where('householdId').equals(householdId).toArray(),
+    db.pockets.where('householdId').equals(householdId).toArray(),
+    db.categories.where('householdId').equals(householdId).toArray(),
+    db.properties.where('householdId').equals(householdId).toArray(),
+    db.companies.where('householdId').equals(householdId).toArray(),
+    db.movements.where('householdId').equals(householdId).toArray(),
+  ])
   const memberships = membershipsRaw.map((m) => {
     const displayName = m.displayName ?? ''
     const friendly =
@@ -50,7 +64,18 @@ export async function loadSnapshot(householdId: string) {
       ...c,
       parentCategoryId: c.parentCategoryId ?? null,
     })),
-    movements,
+    properties: properties.map((p) => ({
+      ...p,
+      ownerUserId: p.ownerUserId ?? null,
+    })),
+    companies: companies.map((c) => ({
+      ...c,
+      taxId: c.taxId ?? null,
+    })),
+    movements: movements.map((m) => ({
+      ...m,
+      companyId: m.companyId ?? null,
+    })),
   }
 }
 
@@ -103,8 +128,8 @@ export async function createHousehold(input: {
       }
     },
   )
-  // Dev builds get sample accounts/cards/pockets/movements so UI work doesn't need manual setup.
-  if (import.meta.env.DEV) {
+  // Sample data for DEV / demo preview builds so UI work doesn't need manual setup.
+  if (demoToolsEnabled()) {
     await applyDemoSeed(household.id, input.userId, categories, input.locale)
   }
   return household.id
@@ -119,22 +144,30 @@ async function applyDemoSeed(
   const seed = buildDemoSeed({ householdId, userId, locale, categories })
   await db.transaction(
     'rw',
-    db.memberships,
-    db.accounts,
-    db.cards,
-    db.pockets,
-    db.movements,
-    db.outbox,
+    [
+      db.memberships,
+      db.accounts,
+      db.cards,
+      db.pockets,
+      db.properties,
+      db.companies,
+      db.movements,
+      db.outbox,
+    ],
     async () => {
       // Partner membership is local-only (synthetic userId — not a real auth user).
       await db.memberships.bulkPut(seed.memberships)
       await db.accounts.bulkPut(seed.accounts)
       await db.cards.bulkPut(seed.cards)
       await db.pockets.bulkPut(seed.pockets)
+      await db.properties.bulkPut(seed.properties)
+      await db.companies.bulkPut(seed.companies)
       await db.movements.bulkPut(seed.movements)
       for (const account of seed.accounts) await queueWrite('accounts', 'upsert', account)
       for (const card of seed.cards) await queueWrite('cards', 'upsert', card)
       for (const pocket of seed.pockets) await queueWrite('pockets', 'upsert', pocket)
+      for (const property of seed.properties) await queueWrite('properties', 'upsert', property)
+      for (const company of seed.companies) await queueWrite('companies', 'upsert', company)
       for (const movement of seed.movements) await queueWrite('movements', 'upsert', movement)
     },
   )
@@ -143,6 +176,8 @@ async function applyDemoSeed(
     accounts: seed.accounts.length,
     cards: seed.cards.length,
     pockets: seed.pockets.length,
+    properties: seed.properties.length,
+    companies: seed.companies.length,
     movements: seed.movements.length,
   })
 }
@@ -160,15 +195,21 @@ export async function reloadDemoData(householdId: string, userId: string): Promi
   const locale = me?.locale ?? 'es'
   await db.transaction(
     'rw',
-    db.accounts,
-    db.cards,
-    db.pockets,
-    db.movements,
-    db.outbox,
+    [
+      db.accounts,
+      db.cards,
+      db.pockets,
+      db.properties,
+      db.companies,
+      db.movements,
+      db.outbox,
+    ],
     async () => {
       await db.accounts.where('householdId').equals(householdId).delete()
       await db.cards.where('householdId').equals(householdId).delete()
       await db.pockets.where('householdId').equals(householdId).delete()
+      await db.properties.where('householdId').equals(householdId).delete()
+      await db.companies.where('householdId').equals(householdId).delete()
       await db.movements.where('householdId').equals(householdId).delete()
     },
   )
@@ -202,6 +243,16 @@ export async function savePocket(pocket: Pocket) {
 export async function saveCategory(category: Category) {
   await db.categories.put(category)
   await queueWrite('categories', 'upsert', category)
+}
+
+export async function saveProperty(property: Property) {
+  await db.properties.put(property)
+  await queueWrite('properties', 'upsert', property)
+}
+
+export async function saveCompany(company: Company) {
+  await db.companies.put(company)
+  await queueWrite('companies', 'upsert', company)
 }
 
 export async function saveMovement(movement: Movement) {

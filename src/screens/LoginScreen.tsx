@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ensureLocalUser } from '../data/repo'
 import { resetAppData } from '../data/db'
+import { demoToolsEnabled } from '../lib/demoTools'
 import { isCloudEnabled, supabase } from '../data/supabase'
 import { Button, Field, TextInput } from '../components/ui'
 import { useApp } from '../state/AppProvider'
@@ -178,8 +179,8 @@ export function LoginScreen() {
         <span className="mt-0.5 block text-xs opacity-70">{t('auth.localHint')}</span>
       </button>
 
-      {/* ── Dev reset button (only in dev builds) ─────────── */}
-      {import.meta.env.DEV ? (
+      {/* ── Dev reset button (DEV / demo preview builds) ─── */}
+      {demoToolsEnabled() ? (
         <button
           type="button"
           className="mt-4 text-left text-xs text-danger opacity-50"

@@ -65,6 +65,8 @@ export function CategoryPicker({
   const [open, setOpen] = useState(!value)
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
+  /** Only focus search after the user opens the picker — not on first paint. */
+  const [focusSearch, setFocusSearch] = useState(false)
 
   const selectables = useMemo(() => buildSelectables(categories), [categories])
   const selected = categories.find((c) => c.id === value)
@@ -113,6 +115,7 @@ export function CategoryPicker({
     setQuery('')
     setAdding(false)
     setOpen(false)
+    setFocusSearch(false)
   }
 
   function clear() {
@@ -120,6 +123,7 @@ export function CategoryPicker({
     setQuery('')
     setAdding(false)
     setOpen(true)
+    setFocusSearch(true)
   }
 
   if (readOnly) {
@@ -141,6 +145,7 @@ export function CategoryPicker({
           label={selectedLabel}
           onClick={() => {
             setQuery('')
+            setFocusSearch(true)
             setOpen(true)
           }}
           onClear={clear}
@@ -152,7 +157,7 @@ export function CategoryPicker({
         >
           <div className="border-b border-line p-2">
             <TextInput
-              autoFocus
+              autoFocus={focusSearch}
               value={query}
               placeholder={t('categories.search')}
               onChange={(e) => setQuery(e.target.value)}

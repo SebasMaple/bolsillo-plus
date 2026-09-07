@@ -59,6 +59,7 @@ export function MovementRow({
   const toAccount = snapshot.accounts.find((a) => a.id === movement.toAccountId)
   const card = snapshot.cards.find((c) => c.id === movement.cardId)
   const pocket = snapshot.pockets.find((p) => p.id === movement.pocketId)
+  const company = snapshot.companies.find((c) => c.id === movement.companyId)
 
   const concept = movement.description.trim()
   const categoryLabel = categoryPathLabel(category, snapshot.categories)
@@ -148,6 +149,9 @@ export function MovementRow({
                 </span>
               ) : null}
             </p>
+            {company ? (
+              <p className="mt-0.5 truncate text-xs font-medium text-teal">{company.name}</p>
+            ) : null}
             {subtitle ? <p className="mt-0.5 truncate text-sm text-muted">{subtitle}</p> : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">

@@ -23,7 +23,9 @@ import {
   filterAccounts,
   filterCards,
   filterMovementsForScope,
+  filterProperties,
 } from '../domain/viewScope'
+import { getIncludePropertyInNetWorth } from '../lib/includeProperty'
 import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
 
@@ -68,13 +70,17 @@ export function DashboardScreen() {
     [snapshot, scope],
   )
 
-  const worth = useMemo(
-    () =>
-      snapshot
-        ? netWorth(scopedAccounts, scopedCards, snapshot.movements)
-        : { assets: 0, debts: 0, net: 0 },
-    [snapshot, scopedAccounts, scopedCards],
-  )
+  const worth = useMemo(() => {
+    if (!snapshot) return { assets: 0, debts: 0, net: 0 }
+    const properties = filterProperties(snapshot.properties, scope)
+    return netWorth(
+      scopedAccounts,
+      scopedCards,
+      snapshot.movements,
+      properties,
+      getIncludePropertyInNetWorth(),
+    )
+  }, [snapshot, scopedAccounts, scopedCards, scope])
   const spent = monthSpend(scopedMovements, thisMonth)
   const income = monthIncome(scopedMovements, thisMonth)
   const spentLast = monthSpend(scopedMovements, lastMonth)

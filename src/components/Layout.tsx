@@ -20,7 +20,7 @@ function ScrollToTop() {
 /** Routes that show floating chrome controls on desktop. */
 function usesShellViewScope(pathname: string): boolean {
   if (pathname === '/' || pathname === '/month' || pathname === '/accounts') return true
-  if (pathname === '/net-worth') return true
+  if (pathname === '/net-worth' || pathname === '/property') return true
   if (pathname.startsWith('/accounts/') || pathname.startsWith('/cards/')) return true
   return false
 }
@@ -102,6 +102,8 @@ export function AppShell({
               <SideTab to="/month" label={t('nav.month')} icon={<MonthIcon />} />
               <SideTab to="/accounts" label={t('nav.accounts')} icon={<AccountsIcon />} />
               <SideTab to="/pockets" label={t('nav.pockets')} icon={<PocketsIcon />} />
+              <SideTab to="/property" label={t('nav.property')} icon={<PropertyIcon />} />
+              <SideTab to="/companies" label={t('nav.companies')} icon={<CompaniesIcon />} />
               <SideTab to="/categories" label={t('nav.categories')} icon={<CategoriesIcon />} />
               <SideTab to="/more" label={t('nav.settings')} icon={<SettingsIcon />} />
             </nav>
@@ -245,6 +247,25 @@ function PocketsIcon() {
       <path d="M21 8H3a1 1 0 0 0-1 1v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a1 1 0 0 0-1-1z" />
       <path d="M16 8V6a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
       <circle cx="12" cy="13" r="2" />
+    </Svg>
+  )
+}
+
+function PropertyIcon() {
+  return (
+    <Svg>
+      <path d="M4 20V10.5L12 4l8 6.5V20" />
+      <path d="M9 20v-6h6v6" />
+    </Svg>
+  )
+}
+
+function CompaniesIcon() {
+  return (
+    <Svg>
+      <rect x="4" y="8" width="16" height="12" rx="1.5" />
+      <path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" />
     </Svg>
   )
 }

@@ -3,10 +3,12 @@ import type {
   Account,
   Card,
   Category,
+  Company,
   Household,
   Membership,
   Movement,
   Pocket,
+  Property,
 } from '../domain/types'
 
 export type OutboxOp = 'upsert' | 'delete'
@@ -20,6 +22,8 @@ export interface OutboxItem {
     | 'cards'
     | 'pockets'
     | 'categories'
+    | 'properties'
+    | 'companies'
     | 'movements'
   op: OutboxOp
   payload: unknown
@@ -38,6 +42,8 @@ export class BolsilloDB extends Dexie {
   cards!: Table<Card, string>
   pockets!: Table<Pocket, string>
   categories!: Table<Category, string>
+  properties!: Table<Property, string>
+  companies!: Table<Company, string>
   movements!: Table<Movement, string>
   outbox!: Table<OutboxItem, string>
   meta!: Table<MetaRow, string>
@@ -58,6 +64,12 @@ export class BolsilloDB extends Dexie {
     // parentCategoryId is stored on Category rows; index helps subcategory lookups.
     this.version(2).stores({
       categories: 'id, householdId, kind, archivedAt, parentCategoryId',
+    })
+    this.version(3).stores({
+      properties: 'id, householdId, archivedAt',
+      companies: 'id, householdId, archivedAt',
+      movements:
+        'id, householdId, occurredOn, type, cardId, accountId, pocketId, categoryId, companyId, createdBy, voidedAt',
     })
   }
 }

@@ -12,7 +12,11 @@ import { Amount, Card } from '../components/ui'
 import { netWorthBreakdown, type NetWorthItem } from '../domain/balances'
 import { casualNameOf } from '../domain/memberName'
 import { formatCop } from '../domain/money'
-import { filterAccounts, filterCards } from '../domain/viewScope'
+import { filterAccounts, filterCards, filterProperties } from '../domain/viewScope'
+import {
+  getIncludePropertyInNetWorth,
+  setIncludePropertyInNetWorth,
+} from '../lib/includeProperty'
 import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
 
@@ -23,20 +27,24 @@ export function NetWorthScreen() {
   const { t } = useTranslation()
   const { snapshot, user } = useApp()
   const [valueMode, setValueMode] = useState<ValueMode>('money')
+  const [includeProperty, setIncludeProperty] = useState(getIncludePropertyInNetWorth)
   const { scope } = useResolvedViewScope()
 
   const breakdown = useMemo(() => {
     if (!snapshot) return null
     const accounts = filterAccounts(snapshot.accounts, scope)
     const cards = filterCards(snapshot.cards, scope)
-    return netWorthBreakdown(accounts, cards, snapshot.movements)
-  }, [snapshot, scope])
+    const properties = filterProperties(snapshot.properties, scope)
+    return netWorthBreakdown(accounts, cards, snapshot.movements, properties, includeProperty)
+  }, [snapshot, scope, includeProperty])
 
   if (!snapshot?.household || !breakdown) return null
 
-  const { assets, debts, totals } = breakdown
+  const { assets, debts, properties, totals } = breakdown
   const liveAssets = assets.filter((i) => !i.archived || i.amount !== 0)
   const liveDebts = debts.filter((i) => !i.archived || i.amount !== 0)
+  const liveProperties = properties.filter((i) => !i.archived)
+  const liquidAssetsTotal = liveAssets.reduce((s, i) => s + i.amount, 0)
 
   const debtLoad =
     totals.assets > 0 ? (totals.debts / totals.assets) * 100 : totals.debts > 0 ? 100 : 0
@@ -55,6 +63,12 @@ export function NetWorthScreen() {
         : t('dashboard.netWorthOf', {
             name: casualNameOf(viewedMember, viewedMember?.displayName ?? ''),
           })
+
+  function toggleIncludeProperty() {
+    const next = !includeProperty
+    setIncludeProperty(next)
+    setIncludePropertyInNetWorth(next)
+  }
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
@@ -126,13 +140,85 @@ export function NetWorthScreen() {
 
       <Section
         title={t('netWorth.assetsSection')}
-        total={totals.assets}
+        total={liquidAssetsTotal}
         items={liveAssets}
         emptyTitle={t('netWorth.noAssets')}
         emptyBody={t('netWorth.noAssetsHint')}
         tone="ok"
         valueMode={valueMode}
       />
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-semibold">{t('netWorth.propertySection')}</h2>
+            {!includeProperty && liveProperties.length > 0 ? (
+              <p className="mt-0.5 text-xs text-muted">{t('netWorth.propertyExcluded')}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={includeProperty}
+            onClick={toggleIncludeProperty}
+            className="flex shrink-0 items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs font-semibold"
+            style={{
+              background: includeProperty
+                ? 'color-mix(in srgb, var(--teal) 14%, var(--bg-elevated))'
+                : 'var(--bg-elevated)',
+              color: includeProperty ? 'var(--teal)' : 'var(--ink-muted)',
+            }}
+          >
+            <span
+              className="relative h-4 w-7 rounded-full transition"
+              style={{
+                background: includeProperty
+                  ? 'var(--teal)'
+                  : 'color-mix(in srgb, var(--ink-muted) 35%, transparent)',
+              }}
+            >
+              <span
+                className="absolute top-0.5 h-3 w-3 rounded-full bg-white transition-[left]"
+                style={{ left: includeProperty ? '14px' : '2px' }}
+              />
+            </span>
+            {t('netWorth.includeProperty')}
+          </button>
+        </div>
+
+        {liveProperties.length === 0 ? (
+          <Card>
+            <p className="font-medium">{t('netWorth.noProperty')}</p>
+            <p className="mt-1 text-sm text-muted">{t('netWorth.noPropertyHint')}</p>
+            <Link to="/property" className="mt-3 inline-block text-sm font-semibold text-teal">
+              {t('netWorth.manageProperty')}
+            </Link>
+          </Card>
+        ) : (
+          <div className="grid gap-2">
+            {liveProperties.map((item) => (
+              <Link key={item.id} to="/property" className="block">
+                <div style={!includeProperty ? { opacity: 0.72 } : undefined}>
+                  <Card className="transition active:scale-[0.98]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{item.name}</p>
+                        <p className="text-xs text-muted">
+                          {t(`property.kinds.${item.subtype}`)}
+                        </p>
+                      </div>
+                      <Amount value={item.amount} className="shrink-0 font-serif text-base" />
+                    </div>
+                  </Card>
+                </div>
+              </Link>
+            ))}
+            <Link to="/property" className="text-center text-sm font-semibold text-teal">
+              {t('netWorth.manageProperty')}
+            </Link>
+          </div>
+        )}
+      </section>
 
       <Section
         title={t('netWorth.debtsSection')}

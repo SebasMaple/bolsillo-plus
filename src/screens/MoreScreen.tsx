@@ -5,6 +5,7 @@ import { Button, Card } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
 import { supabase } from '../data/supabase'
 import { saveMembership, reloadDemoData } from '../data/repo'
+import { demoToolsEnabled } from '../lib/demoTools'
 import { db, deleteMeta, resetAppData } from '../data/db'
 import i18n from '../i18n'
 import { useApp } from '../state/AppProvider'
@@ -98,6 +99,10 @@ export function MoreScreen() {
           <SectionLabel>{t('settings.sectionBrowse')}</SectionLabel>
           <div className="overflow-hidden rounded-3xl bg-elevated shadow-card">
             <NavRow to="/pockets" label={t('nav.pockets')} />
+            <Divider />
+            <NavRow to="/property" label={t('nav.property')} />
+            <Divider />
+            <NavRow to="/companies" label={t('nav.companies')} />
             <Divider />
             <NavRow to="/categories" label={t('nav.categories')} />
           </div>
@@ -244,7 +249,7 @@ export function MoreScreen() {
             </Button>
             <p className="text-sm text-muted">{t('settings.sheetsHint')}</p>
             {sheetsMsg ? <p className="text-sm text-ok">{sheetsMsg}</p> : null}
-            {import.meta.env.DEV ? (
+            {demoToolsEnabled() ? (
               <div className="border-t border-line pt-3">
                 <p className="font-semibold text-danger">{t('settings.devTools')}</p>
                 <p className="mt-1 text-sm text-muted">{t('settings.devToolsHint')}</p>

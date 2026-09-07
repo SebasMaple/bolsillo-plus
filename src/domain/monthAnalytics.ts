@@ -11,6 +11,7 @@ export interface MonthFilters {
   cardId: string
   pocketId: string
   categoryId: string
+  companyId: string
   who: string
   type: MonthTypeFilter
 }
@@ -20,6 +21,7 @@ export const emptyMonthFilters = (): MonthFilters => ({
   cardId: '',
   pocketId: '',
   categoryId: '',
+  companyId: '',
   who: '',
   type: 'all',
 })
@@ -30,6 +32,7 @@ export function activeFilterCount(filters: MonthFilters): number {
   if (filters.cardId) n += 1
   if (filters.pocketId) n += 1
   if (filters.categoryId) n += 1
+  if (filters.companyId) n += 1
   if (filters.who) n += 1
   if (filters.type !== 'all') n += 1
   return n
@@ -54,6 +57,7 @@ export function matchesMonthFilters(
   ) {
     return false
   }
+  if (filters.companyId && movement.companyId !== filters.companyId) return false
   if (filters.who && movement.createdBy !== filters.who) return false
   return true
 }

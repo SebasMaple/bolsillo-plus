@@ -4,10 +4,11 @@ import {
   filterAccounts,
   filterCards,
   filterMovementsForScope,
+  filterProperties,
   movementInScope,
   resolveViewScope,
 } from './viewScope'
-import type { Account, Card, Movement } from './types'
+import type { Account, Card, Movement, Property } from './types'
 
 const now = '2026-09-07T12:00:00.000Z'
 
@@ -55,6 +56,7 @@ function movement(partial: Partial<Movement> & Pick<Movement, 'id' | 'type' | 'a
     cardId: null,
     pocketId: null,
     categoryId: null,
+    companyId: null,
     allocateDirection: null,
     createdBy: 'u1',
     voidedAt: null,
@@ -91,6 +93,30 @@ describe('viewScope', () => {
     const scope = { mode: 'household' as const }
     expect(filterAccounts([mine, shared, theirs], scope)).toHaveLength(3)
     expect(filterCards([myCard, sharedCard], scope)).toHaveLength(2)
+  })
+
+  it('filters properties by owner in person mode', () => {
+    const mineProp: Property = {
+      id: 'car',
+      householdId: 'h',
+      name: 'Car',
+      kind: 'car',
+      value: 10,
+      ownerUserId: 'u1',
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    const sharedProp: Property = { ...mineProp, id: 'house', ownerUserId: null, kind: 'house' }
+    const theirsProp: Property = { ...mineProp, id: 'land', ownerUserId: 'u2', kind: 'terrain' }
+    expect(
+      filterProperties([mineProp, sharedProp, theirsProp], { mode: 'person', userId: 'u1' }).map(
+        (p) => p.id,
+      ),
+    ).toEqual(['car'])
+    expect(
+      filterProperties([mineProp, sharedProp, theirsProp], { mode: 'household' }),
+    ).toHaveLength(3)
   })
 
   it('matches movements that touch scoped accounts or cards', () => {

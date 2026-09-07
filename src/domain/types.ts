@@ -8,6 +8,9 @@ export type AllocateDirection = 'in' | 'out'
 export type CategoryKind = 'income' | 'expense'
 export type Locale = 'es' | 'en'
 export type CardUsageStatus = 'ok' | 'risk' | 'missed' | 'progress' | 'none'
+export type PropertyKind = 'car' | 'house' | 'terrain' | 'other'
+
+export const PROPERTY_KINDS: PropertyKind[] = ['car', 'house', 'terrain', 'other']
 
 export const ACCOUNT_TYPES: AccountType[] = [
   'checking',
@@ -99,6 +102,31 @@ export interface Category {
   updatedAt: string
 }
 
+export interface Property {
+  id: string
+  householdId: string
+  name: string
+  kind: PropertyKind
+  /** Estimated value in COP cents. */
+  value: number
+  /** Membership userId; null = shared household property. */
+  ownerUserId: string | null
+  archivedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Company {
+  id: string
+  householdId: string
+  name: string
+  /** Optional tax ID / NIT. */
+  taxId: string | null
+  archivedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Movement {
   id: string
   householdId: string
@@ -111,6 +139,8 @@ export interface Movement {
   cardId: string | null
   pocketId: string | null
   categoryId: string | null
+  /** Friendly company for tax tagging; null = personal. */
+  companyId: string | null
   allocateDirection: AllocateDirection | null
   createdBy: string
   voidedAt: string | null
@@ -125,6 +155,8 @@ export interface Snapshot {
   cards: Card[]
   pockets: Pocket[]
   categories: Category[]
+  properties: Property[]
+  companies: Company[]
   movements: Movement[]
 }
 

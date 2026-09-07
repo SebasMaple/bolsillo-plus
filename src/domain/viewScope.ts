@@ -1,4 +1,4 @@
-import type { Account, Card, Movement } from './types'
+import type { Account, Card, Movement, Property } from './types'
 
 export type ViewScope = { mode: 'household' } | { mode: 'person'; userId: string }
 
@@ -12,6 +12,12 @@ export function filterAccounts(accounts: Account[], scope: ViewScope): Account[]
 export function filterCards(cards: Card[], scope: ViewScope): Card[] {
   if (scope.mode === 'household') return cards
   return cards.filter((c) => c.ownerUserId === scope.userId)
+}
+
+/** Property visible for the current view scope. */
+export function filterProperties(properties: Property[], scope: ViewScope): Property[] {
+  if (scope.mode === 'household') return properties
+  return properties.filter((p) => p.ownerUserId === scope.userId)
 }
 
 /** True when a movement touches any scoped account or card. */

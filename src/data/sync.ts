@@ -5,17 +5,21 @@ import {
   fromSnakeAccount,
   fromSnakeCard,
   fromSnakeCategory,
+  fromSnakeCompany,
   fromSnakeHousehold,
   fromSnakeMembership,
   fromSnakeMovement,
   fromSnakePocket,
+  fromSnakeProperty,
   toSnakeAccount,
   toSnakeCard,
   toSnakeCategory,
+  toSnakeCompany,
   toSnakeHousehold,
   toSnakeMembership,
   toSnakeMovement,
   toSnakePocket,
+  toSnakeProperty,
 } from './mappers'
 
 let flushing = false
@@ -42,7 +46,9 @@ export async function flushOutbox(): Promise<void> {
       cards: 3,
       pockets: 4,
       categories: 5,
-      movements: 6,
+      properties: 6,
+      companies: 7,
+      movements: 8,
     }
     const items = (await db.outbox.toArray()).sort(
       (a, b) => (rank[a.table] ?? 9) - (rank[b.table] ?? 9) || a.updatedAt.localeCompare(b.updatedAt),
@@ -79,6 +85,8 @@ export async function pullHousehold(householdId: string): Promise<void> {
     'cards',
     'pockets',
     'categories',
+    'properties',
+    'companies',
     'movements',
   ] as const
 
@@ -152,6 +160,20 @@ export async function startRealtime(householdId: string): Promise<void> {
         void pullHousehold(householdId)
       },
     )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'properties', filter: `household_id=eq.${householdId}` },
+      () => {
+        void pullHousehold(householdId)
+      },
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'companies', filter: `household_id=eq.${householdId}` },
+      () => {
+        void pullHousehold(householdId)
+      },
+    )
     .subscribe()
   void channel
 }
@@ -193,6 +215,10 @@ function toCloud(table: string, payload: unknown) {
       return toSnakePocket(payload as import('../domain/types').Pocket)
     case 'categories':
       return toSnakeCategory(payload as import('../domain/types').Category)
+    case 'properties':
+      return toSnakeProperty(payload as import('../domain/types').Property)
+    case 'companies':
+      return toSnakeCompany(payload as import('../domain/types').Company)
     case 'movements':
       return toSnakeMovement(payload as import('../domain/types').Movement)
     default:
@@ -214,6 +240,10 @@ function fromCloud(table: string, raw: Record<string, unknown>) {
       return fromSnakePocket(raw)
     case 'categories':
       return fromSnakeCategory(raw)
+    case 'properties':
+      return fromSnakeProperty(raw)
+    case 'companies':
+      return fromSnakeCompany(raw)
     case 'movements':
       return fromSnakeMovement(raw)
     default:
@@ -248,6 +278,12 @@ async function putLocal(table: string, local: unknown) {
       break
     case 'categories':
       await db.categories.put(local as import('../domain/types').Category)
+      break
+    case 'properties':
+      await db.properties.put(local as import('../domain/types').Property)
+      break
+    case 'companies':
+      await db.companies.put(local as import('../domain/types').Company)
       break
     case 'movements':
       await db.movements.put(local as import('../domain/types').Movement)

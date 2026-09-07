@@ -220,6 +220,10 @@ export function MonthScreen() {
     const name = snapshot.categories.find((c) => c.id === filters.categoryId)?.name
     if (name) activeChips.push({ key: 'categoryId', label: name })
   }
+  if (filters.companyId) {
+    const name = snapshot.companies.find((c) => c.id === filters.companyId)?.name
+    if (name) activeChips.push({ key: 'companyId', label: name })
+  }
   if (filters.who) {
     const name = snapshot.memberships.find((m) => m.userId === filters.who)?.displayName
     if (name) activeChips.push({ key: 'who', label: name })
@@ -491,6 +495,7 @@ export function MonthScreen() {
             ),
           ],
         )}
+        companies={snapshot.companies.filter((c) => !c.archivedAt).map((c) => [c.id, c.name])}
         who={snapshot.memberships.map((m) => [m.userId, m.displayName])}
       />
     </div>
@@ -546,6 +551,7 @@ function FilterSheet({
   cards,
   pockets,
   categories,
+  companies,
   who,
 }: {
   open: boolean
@@ -556,6 +562,7 @@ function FilterSheet({
   cards: [string, string][]
   pockets: [string, string][]
   categories: [string, string][]
+  companies: [string, string][]
   who: [string, string][]
 }) {
   const { t } = useTranslation()
@@ -590,6 +597,12 @@ function FilterSheet({
           value={filters.categoryId}
           options={categories}
           onChange={(v) => setField('categoryId', v)}
+        />
+        <ChipRow
+          label={t('month.filterCompany')}
+          value={filters.companyId}
+          options={companies}
+          onChange={(v) => setField('companyId', v)}
         />
         <ChipRow
           label={t('month.who')}
