@@ -105,21 +105,29 @@ export async function createHousehold(input: {
   )
   // Dev builds get sample accounts/cards/pockets/movements so UI work doesn't need manual setup.
   if (import.meta.env.DEV) {
-    await applyDemoSeed(household.id, input.userId, categories)
+    await applyDemoSeed(household.id, input.userId, categories, input.locale)
   }
   return household.id
 }
 
-async function applyDemoSeed(householdId: string, userId: string, categories: Category[]) {
-  const seed = buildDemoSeed({ householdId, userId, categories })
+async function applyDemoSeed(
+  householdId: string,
+  userId: string,
+  categories: Category[],
+  locale: 'es' | 'en',
+) {
+  const seed = buildDemoSeed({ householdId, userId, locale, categories })
   await db.transaction(
     'rw',
+    db.memberships,
     db.accounts,
     db.cards,
     db.pockets,
     db.movements,
     db.outbox,
     async () => {
+      // Partner membership is local-only (synthetic userId — not a real auth user).
+      await db.memberships.bulkPut(seed.memberships)
       await db.accounts.bulkPut(seed.accounts)
       await db.cards.bulkPut(seed.cards)
       await db.pockets.bulkPut(seed.pockets)
@@ -131,6 +139,7 @@ async function applyDemoSeed(householdId: string, userId: string, categories: Ca
     },
   )
   log('db', 'demo seed applied', {
+    members: seed.memberships.length + 1,
     accounts: seed.accounts.length,
     cards: seed.cards.length,
     pockets: seed.pockets.length,
@@ -140,10 +149,15 @@ async function applyDemoSeed(householdId: string, userId: string, categories: Ca
 
 /**
  * Replaces accounts/cards/pockets/movements with the demo set (keeps household + categories).
+ * Also upserts the synthetic partner membership for two-person view-scope testing.
  * Dev-only helper for resetting sample data without a full wipe.
  */
 export async function reloadDemoData(householdId: string, userId: string): Promise<void> {
-  const categories = await db.categories.where('householdId').equals(householdId).toArray()
+  const [categories, me] = await Promise.all([
+    db.categories.where('householdId').equals(householdId).toArray(),
+    db.memberships.get([householdId, userId]),
+  ])
+  const locale = me?.locale ?? 'es'
   await db.transaction(
     'rw',
     db.accounts,
@@ -158,7 +172,7 @@ export async function reloadDemoData(householdId: string, userId: string): Promi
       await db.movements.where('householdId').equals(householdId).delete()
     },
   )
-  await applyDemoSeed(householdId, userId, categories)
+  await applyDemoSeed(householdId, userId, categories, locale)
 }
 
 export async function joinHouseholdLocal(household: Household, membership: Membership) {
