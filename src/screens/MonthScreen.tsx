@@ -4,6 +4,7 @@ import { useMovementSheet } from '../state/movementSheet'
 import { CategoryBreakdown } from '../components/CategoryBreakdown'
 import { MonthChart, type DayDetail, type DayPoint } from '../components/MonthChart'
 import { MovementRow } from '../components/MovementRow'
+import { ViewScopeControl } from '../components/ViewScopeControl'
 import { Amount, Button, Card, Chip, Empty, Field, Sheet } from '../components/ui'
 import { categoryGroups, categoryPathLabel } from '../domain/categories'
 import { movementTitle } from '../domain/movementLabel'
@@ -28,14 +29,22 @@ import {
 } from '../domain/monthAnalytics'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
 import { formatDayLabel } from '../domain/formatDay'
+import { casualNameOf } from '../domain/memberName'
 import type { Movement } from '../domain/types'
+import {
+  filterAccounts,
+  filterCards,
+  filterMovementsForScope,
+} from '../domain/viewScope'
+import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
 
 // Timeline + analytics for one month: compare chart, chip filters, voidable list.
 export function MonthScreen() {
   const { t, i18n } = useTranslation()
-  const { snapshot } = useApp()
+  const { snapshot, user } = useApp()
   const { openEdit } = useMovementSheet()
+  const { scope } = useResolvedViewScope()
   const [month, setMonth] = useState(monthKey(zonedYmd()))
   const [filters, setFilters] = useState<MonthFilters>(emptyMonthFilters)
   const [compare, setCompare] = useState<MonthCompareMode>('lastMonth')
@@ -45,10 +54,31 @@ export function MonthScreen() {
   const year = yearOf(month)
   const monthIdx = Number(month.slice(5, 7))
 
+  const scopedMovements = useMemo(
+    () =>
+      snapshot
+        ? filterMovementsForScope(
+            snapshot.movements,
+            snapshot.accounts,
+            snapshot.cards,
+            scope,
+          )
+        : [],
+    [snapshot, scope],
+  )
+  const scopedAccounts = useMemo(
+    () => (snapshot ? filterAccounts(snapshot.accounts, scope) : []),
+    [snapshot, scope],
+  )
+  const scopedCards = useMemo(
+    () => (snapshot ? filterCards(snapshot.cards, scope) : []),
+    [snapshot, scope],
+  )
+
   const rows = useMemo(() => {
     if (!snapshot) return []
-    return filterMonthMovements(snapshot.movements, month, filters, snapshot.categories)
-  }, [snapshot, month, filters])
+    return filterMonthMovements(scopedMovements, month, filters, snapshot.categories)
+  }, [snapshot, scopedMovements, month, filters])
 
   const analytics = useMemo(() => {
     if (!snapshot) {
@@ -69,7 +99,7 @@ export function MonthScreen() {
     const spend = sumByType(liveCurrent, 'expense')
     const income = sumByType(liveCurrent, 'income')
 
-    const prevRows = snapshot.movements.filter(
+    const prevRows = scopedMovements.filter(
       (m) =>
         m.occurredOn.startsWith(lastMonth) &&
         matchesMonthFilters(m, filters, snapshot.categories),
@@ -77,7 +107,7 @@ export function MonthScreen() {
     const prevSpend = sumByType(prevRows, 'expense')
     const prevIncome = sumByType(prevRows, 'income')
 
-    const yearTotals = yearMonthlyTotals(snapshot.movements, year, filters, snapshot.categories)
+    const yearTotals = yearMonthlyTotals(scopedMovements, year, filters, snapshot.categories)
     const avgSpend = yearAverage(yearTotals.spend, monthIdx)
     const avgIncome = yearAverage(yearTotals.income, monthIdx)
 
@@ -141,7 +171,7 @@ export function MonthScreen() {
       categories,
       dayDetails,
     }
-  }, [snapshot, rows, month, lastMonth, year, monthIdx, filters, compare])
+  }, [snapshot, scopedMovements, rows, month, lastMonth, year, monthIdx, filters, compare])
 
   if (!snapshot?.household) return null
   const { timezone } = snapshot.household
@@ -178,11 +208,11 @@ export function MonthScreen() {
 
   const activeChips: { key: keyof MonthFilters; label: string }[] = []
   if (filters.accountId) {
-    const name = snapshot.accounts.find((a) => a.id === filters.accountId)?.name
+    const name = scopedAccounts.find((a) => a.id === filters.accountId)?.name
     if (name) activeChips.push({ key: 'accountId', label: name })
   }
   if (filters.cardId) {
-    const name = snapshot.cards.find((c) => c.id === filters.cardId)?.name
+    const name = scopedCards.find((c) => c.id === filters.cardId)?.name
     if (name) activeChips.push({ key: 'cardId', label: name })
   }
   if (filters.pocketId) {
@@ -207,19 +237,43 @@ export function MonthScreen() {
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-serif text-xl leading-tight">{snapshot.household.name}</p>
+          <p
+            className={`mt-0.5 truncate text-sm ${
+              scope.mode === 'person' ? 'font-medium text-teal' : 'text-muted'
+            }`}
+          >
+            {scope.mode === 'household'
+              ? t('viewScope.viewingAs', { name: t('viewScope.household') })
+              : t('viewScope.viewingAs', {
+                  name:
+                    scope.userId === user?.id
+                      ? t('viewScope.you')
+                      : casualNameOf(
+                          snapshot.memberships.find((m) => m.userId === scope.userId),
+                          t('viewScope.person'),
+                        ),
+                })}
+          </p>
+        </div>
+        <ViewScopeControl className="lg:hidden" />
+      </div>
+
+      <div className="mb-4 flex items-center justify-between gap-2">
         <button
           type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-elevated text-lg text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-lg text-ink"
           aria-label={t('month.prev')}
           onClick={() => setMonth(addMonths(month, -1))}
         >
           ‹
         </button>
-        <h1 className="font-serif text-2xl capitalize">{label}</h1>
+        <h1 className="min-w-0 flex-1 text-center font-serif text-2xl capitalize">{label}</h1>
         <button
           type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-elevated text-lg text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-lg text-ink"
           aria-label={t('month.next')}
           onClick={() => setMonth(addMonths(month, 1))}
         >
@@ -436,8 +490,8 @@ export function MonthScreen() {
         onClose={() => setFiltersOpen(false)}
         filters={filters}
         onChange={setFilters}
-        accounts={snapshot.accounts.filter((a) => !a.archivedAt).map((a) => [a.id, a.name])}
-        cards={snapshot.cards.filter((c) => !c.archivedAt).map((c) => [c.id, c.name])}
+        accounts={scopedAccounts.filter((a) => !a.archivedAt).map((a) => [a.id, a.name])}
+        cards={scopedCards.filter((c) => !c.archivedAt).map((c) => [c.id, c.name])}
         pockets={snapshot.pockets.filter((p) => !p.archivedAt).map((p) => [p.id, p.name])}
         categories={categoryGroups(snapshot.categories.filter((c) => !c.archivedAt)).flatMap(
           ({ parent, children }) => [

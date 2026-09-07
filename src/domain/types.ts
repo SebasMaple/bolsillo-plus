@@ -48,6 +48,8 @@ export interface Account {
   bank: string | null
   lastFour: string | null
   openingBalance: number
+  /** Membership userId; null = shared household asset. */
+  ownerUserId: string | null
   archivedAt: string | null
   createdAt: string
   updatedAt: string
@@ -65,6 +67,8 @@ export interface Card {
   minUsesPerPeriod: number | null
   linkedAccountId: string | null
   openingBalance: number
+  /** Membership userId; null = shared household asset. */
+  ownerUserId: string | null
   archivedAt: string | null
   createdAt: string
   updatedAt: string

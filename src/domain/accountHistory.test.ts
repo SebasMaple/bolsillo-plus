@@ -18,6 +18,7 @@ function account(partial: Partial<Account> & Pick<Account, 'id' | 'openingBalanc
     type: 'checking',
     bank: null,
     lastFour: null,
+    ownerUserId: null,
     archivedAt: null,
     createdAt: now,
     updatedAt: now,

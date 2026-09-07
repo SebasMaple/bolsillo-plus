@@ -25,8 +25,19 @@ import {
 } from '../domain/theme'
 import i18n from '../i18n'
 import { log, logError, logWarn } from '../lib/log'
+import { readHideValues, writeHideValues } from '../lib/hideValues'
 
 type AuthUser = { id: string; email?: string }
+
+const VIEW_SCOPE_KEY = 'bolsillo.viewScope'
+
+function readViewScopeStored(): string {
+  try {
+    return localStorage.getItem(VIEW_SCOPE_KEY) ?? 'household'
+  } catch {
+    return 'household'
+  }
+}
 
 interface AppState {
   ready: boolean
@@ -39,6 +50,13 @@ interface AppState {
   setTheme: (theme: ThemeMode) => void
   palette: ThemePalette
   setPalette: (palette: ThemePalette) => void
+  /** `'household'` or a membership `userId` — shared across the shell and screens. */
+  viewScopeStored: string
+  setViewScope: (next: string) => void
+  /** Mask monetary amounts across Home (and any consumer). */
+  hideValues: boolean
+  setHideValues: (hidden: boolean) => void
+  toggleHideValues: () => void
   refreshAuth: () => Promise<void>
 }
 
@@ -61,6 +79,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
   const [theme, setThemeState] = useState<ThemeMode>(DEFAULT_THEME_MODE)
   const [palette, setPaletteState] = useState<ThemePalette>(DEFAULT_THEME_PALETTE)
+  const [viewScopeStored, setViewScopeStored] = useState(readViewScopeStored)
+  const [hideValues, setHideValuesState] = useState(readHideValues)
 
   // Live queries – re-run automatically when IndexedDB changes.
   const householdId = useLiveQuery(async () => (await db.meta.get('householdId'))?.value)
@@ -190,6 +210,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPaletteState(next)
   }, [])
 
+  const setViewScope = useCallback((next: string) => {
+    setViewScopeStored(next)
+    try {
+      localStorage.setItem(VIEW_SCOPE_KEY, next)
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }, [])
+
+  const setHideValues = useCallback((hidden: boolean) => {
+    setHideValuesState(hidden)
+    writeHideValues(hidden)
+  }, [])
+
+  const toggleHideValues = useCallback(() => {
+    setHideValuesState((prev) => {
+      const next = !prev
+      writeHideValues(next)
+      return next
+    })
+  }, [])
+
   // Apply CSS vars + browser chrome whenever mode or palette changes.
   useEffect(() => {
     applyTheme(theme, palette)
@@ -220,6 +262,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTheme,
       palette,
       setPalette,
+      viewScopeStored,
+      setViewScope,
+      hideValues,
+      setHideValues,
+      toggleHideValues,
       refreshAuth,
     }),
     [
@@ -233,6 +280,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTheme,
       palette,
       setPalette,
+      viewScopeStored,
+      setViewScope,
+      hideValues,
+      setHideValues,
+      toggleHideValues,
       refreshAuth,
     ],
   )

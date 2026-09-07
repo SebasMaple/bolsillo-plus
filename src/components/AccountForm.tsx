@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BankPicker } from './BankPicker'
+import { OwnerPicker } from './OwnerPicker'
 import { Button, Chip, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { saveAccount } from '../data/repo'
 import { COLOMBIAN_BANKS } from '../domain/banks'
 import { defaultAccountName, resolveEntityName } from '../domain/entityName'
 import { newId, nowIso } from '../domain/ids'
 import { parseDigits } from '../domain/money'
-import type { Account, AccountType } from '../domain/types'
+import type { Account, AccountType, Membership } from '../domain/types'
 import { ACCOUNT_TYPES } from '../domain/types'
 
 // Splits a saved bank value into dropdown selection vs custom free-text fallback.
@@ -22,11 +23,13 @@ export function AccountForm({
   open,
   householdId,
   existing,
+  memberships,
   onClose,
 }: {
   open: boolean
   householdId: string
   existing: Account | null
+  memberships: Membership[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -36,6 +39,7 @@ export function AccountForm({
   const [customBank, setCustomBank] = useState('')
   const [lastFour, setLastFour] = useState('')
   const [opening, setOpening] = useState('')
+  const [ownerUserId, setOwnerUserId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -53,6 +57,7 @@ export function AccountForm({
       setCustomBank(split.custom)
       setLastFour(existing.lastFour ?? '')
       setOpening(existing.openingBalance ? String(existing.openingBalance) : '')
+      setOwnerUserId(existing.ownerUserId ?? null)
       return
     }
     setFamiliarName('')
@@ -61,6 +66,7 @@ export function AccountForm({
     setCustomBank('')
     setLastFour('')
     setOpening('')
+    setOwnerUserId(null)
   }, [open, existing, t])
 
   const needsBank = type !== 'cash'
@@ -92,6 +98,7 @@ export function AccountForm({
       bank: needsBank ? resolvedBank : resolvedBank || null,
       lastFour: needsBank && lastFour.length === 4 ? lastFour : null,
       openingBalance: parseDigits(opening),
+      ownerUserId,
       archivedAt: existing?.archivedAt ?? null,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
@@ -131,6 +138,11 @@ export function AccountForm({
         <Field label={t('accounts.opening')}>
           <MoneyInput value={opening} onChange={setOpening} placeholder="$0" />
         </Field>
+        <OwnerPicker
+          value={ownerUserId}
+          memberships={memberships}
+          onChange={setOwnerUserId}
+        />
         <Field label={t('accounts.familiarName')}>
           <TextInput
             value={familiarName}

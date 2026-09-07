@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useApp } from '../state/AppProvider'
 import { isCloudEnabled } from '../data/supabase'
 import { fullNameOf } from '../domain/memberName'
-import { CurrentUserChip, UserAvatar } from './UserAvatar'
+import { UserAvatar } from './UserAvatar'
+import { HideValuesButton } from './HideValuesButton'
+import { ViewScopeControl } from './ViewScopeControl'
 
 /** Reset window scroll on every client-side route change. */
 function ScrollToTop() {
@@ -13,6 +15,14 @@ function ScrollToTop() {
     window.scrollTo(0, 0)
   }, [pathname])
   return null
+}
+
+/** Routes that show floating chrome controls on desktop. */
+function usesShellViewScope(pathname: string): boolean {
+  if (pathname === '/' || pathname === '/month' || pathname === '/accounts') return true
+  if (pathname === '/net-worth') return true
+  if (pathname.startsWith('/accounts/') || pathname.startsWith('/cards/')) return true
+  return false
 }
 
 export function AppShell({
@@ -24,6 +34,7 @@ export function AppShell({
   const { online, pending, snapshot, user } = useApp()
   const location = useLocation()
   const hideNav = location.pathname.startsWith('/guide') || !snapshot?.household
+  const showScope = !hideNav && usesShellViewScope(location.pathname)
   const me = snapshot?.memberships.find((m) => m.userId === user?.id)
   const avatarName = fullNameOf(
     me,
@@ -112,9 +123,12 @@ export function AppShell({
         {/* Main content — offset by sidebar width so it doesn't hide behind it */}
         <div className={`flex min-h-screen flex-col ${hideNav ? '' : 'pl-60'}`}>
           {banner}
-          {!hideNav && user ? (
-            <div className="fixed right-6 top-5 z-20 hidden rounded-full border border-line bg-[var(--bg-elevated)] py-1 pl-1 pr-1 shadow-sm xl:flex 2xl:pr-3">
-              <CurrentUserChip showName="auto" size={32} />
+          {!hideNav && showScope ? (
+            <div className="pointer-events-none fixed right-6 top-5 z-20 hidden lg:block">
+              <div className="pointer-events-auto flex items-center gap-2">
+                {location.pathname === '/' ? <HideValuesButton /> : null}
+                <ViewScopeControl />
+              </div>
             </div>
           ) : null}
           <main className="flex-1">

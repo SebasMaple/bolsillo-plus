@@ -83,7 +83,18 @@
     "empty": "No movements yet.",
     "emptyHint": "Tap + below to log the first one.",
     "hideValues": "Hide amounts",
-    "showValues": "Show amounts"
+    "showValues": "Show amounts",
+    "netWorthMine": "My net worth",
+    "netWorthOf": "{{name}}'s net worth"
+  },
+  "viewScope": {
+    "label": "View as",
+    "household": "Household",
+    "householdHint": "Everyone’s accounts and cards",
+    "person": "Person",
+    "you": "You",
+    "hint": "Balances and activity for the selected owner. Shared accounts stay in Household.",
+    "viewingAs": "Viewing as {{name}}"
   },
   "netWorth": {
     "title": "Net worth",
@@ -204,6 +215,8 @@
     "lastFour": "Last 4 digits",
     "familiarName": "Familiar name (optional)",
     "familiarNameHint": "E.g. Payroll, Travel",
+    "owner": "Owner",
+    "ownerShared": "Shared",
     "brand": "Network",
     "brands": {
       "visa": "Visa",

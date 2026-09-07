@@ -6,6 +6,8 @@ import { Amount, Card, Empty } from '../components/ui'
 import { CardListRow } from '../components/CardFace'
 import { DetailChevron } from '../components/DetailChevron'
 import { MovementRow } from '../components/MovementRow'
+import { HideValuesButton } from '../components/HideValuesButton'
+import { ViewScopeControl } from '../components/ViewScopeControl'
 import {
   creditCardBalance,
   monthIncome,
@@ -16,7 +18,12 @@ import {
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { casualNameOf } from '../domain/memberName'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
-import { useHideValues } from '../lib/hideValues'
+import {
+  filterAccounts,
+  filterCards,
+  filterMovementsForScope,
+} from '../domain/viewScope'
+import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
 
 // Picks a friendlier greeting based on the current local time.
@@ -30,61 +37,90 @@ function greetingKey(): string {
 // Main household summary: worth, month stats, cards, pockets, and recent movements.
 export function DashboardScreen() {
   const { t } = useTranslation()
-  const { snapshot, user } = useApp()
+  const { snapshot, user, hideValues } = useApp()
   const { openEdit } = useMovementSheet()
-  const { hidden: hideValues, toggle: toggleHideValues } = useHideValues()
+  const { scope } = useResolvedViewScope()
   const today = zonedYmd()
   const thisMonth = monthKey(today)
   const lastMonth = addMonths(thisMonth, -1)
 
   const me = snapshot?.memberships.find((m) => m.userId === user?.id)
+
+  const scopedAccounts = useMemo(
+    () => (snapshot ? filterAccounts(snapshot.accounts, scope) : []),
+    [snapshot, scope],
+  )
+  const scopedCards = useMemo(
+    () => (snapshot ? filterCards(snapshot.cards, scope) : []),
+    [snapshot, scope],
+  )
+  const scopedMovements = useMemo(
+    () =>
+      snapshot
+        ? filterMovementsForScope(
+            snapshot.movements,
+            snapshot.accounts,
+            snapshot.cards,
+            scope,
+          )
+        : [],
+    [snapshot, scope],
+  )
+
   const worth = useMemo(
     () =>
       snapshot
-        ? netWorth(snapshot.accounts, snapshot.cards, snapshot.movements)
+        ? netWorth(scopedAccounts, scopedCards, snapshot.movements)
         : { assets: 0, debts: 0, net: 0 },
-    [snapshot],
+    [snapshot, scopedAccounts, scopedCards],
   )
-  const spent = snapshot ? monthSpend(snapshot.movements, thisMonth) : 0
-  const income = snapshot ? monthIncome(snapshot.movements, thisMonth) : 0
-  const spentLast = snapshot ? monthSpend(snapshot.movements, lastMonth) : 0
+  const spent = monthSpend(scopedMovements, thisMonth)
+  const income = monthIncome(scopedMovements, thisMonth)
+  const spentLast = monthSpend(scopedMovements, lastMonth)
   const delta = spentLast === 0 ? null : Math.round(((spent - spentLast) / spentLast) * 100)
-  const recent = (snapshot?.movements ?? [])
+  const recent = scopedMovements
     .filter((m) => !m.voidedAt)
     .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 6)
 
-  const liveCards = snapshot?.cards.filter((c) => !c.archivedAt) ?? []
+  const liveCards = scopedCards.filter((c) => !c.archivedAt)
   const livePockets = snapshot?.pockets.filter((p) => !p.archivedAt) ?? []
+
+  const viewedMember =
+    scope.mode === 'person'
+      ? snapshot?.memberships.find((m) => m.userId === scope.userId)
+      : null
+  const netWorthLabel =
+    scope.mode === 'household'
+      ? t('dashboard.netWorth')
+      : scope.userId === user?.id
+        ? t('dashboard.netWorthMine')
+        : t('dashboard.netWorthOf', {
+            name: casualNameOf(viewedMember, viewedMember?.displayName ?? ''),
+          })
 
   if (!snapshot?.household) return null
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-muted">
             {t(greetingKey(), { name: casualNameOf(me, '—') })}
           </p>
           <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
         </div>
-        <button
-          type="button"
-          onClick={toggleHideValues}
-          aria-pressed={hideValues}
-          aria-label={hideValues ? t('dashboard.showValues') : t('dashboard.hideValues')}
-          title={hideValues ? t('dashboard.showValues') : t('dashboard.hideValues')}
-          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-muted transition active:scale-95"
-        >
-          {hideValues ? <EyeOffIcon /> : <EyeIcon />}
-        </button>
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <HideValuesButton />
+          <ViewScopeControl />
+        </div>
       </div>
 
       <Link to="/net-worth" className="mt-4 block">
         <Card tone="solid" className="transition active:scale-[0.99]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
+              <p className="text-sm font-medium opacity-90">{netWorthLabel}</p>
               <Amount
                 value={worth.net}
                 hidden={hideValues}
@@ -188,6 +224,7 @@ export function DashboardScreen() {
                     debt={debt}
                     available={available}
                     usage={usage}
+                    hideValues={hideValues}
                   />
                 </Link>
               )
@@ -233,6 +270,7 @@ export function DashboardScreen() {
               key={movement.id}
               movement={movement}
               snapshot={snapshot}
+              hideValues={hideValues}
               onClick={() => openEdit(movement)}
             />
           ))}
@@ -242,42 +280,3 @@ export function DashboardScreen() {
   )
 }
 
-function EyeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden>
-      <path
-        d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="2.75" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  )
-}
-
-function EyeOffIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden>
-      <path
-        d="M3.5 3.5l17 17"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M9.9 5.6C10.6 5.4 11.3 5 12 5c6 0 9.5 7 9.5 7a16.6 16.6 0 0 1-3.4 3.9M6.1 6.5A16.4 16.4 0 0 0 2.5 12S6 19 12 19c1.5 0 2.9-.4 4.2-1"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M10.1 10.2a2.75 2.75 0 0 0 3.7 3.7"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}

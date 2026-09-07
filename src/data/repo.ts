@@ -37,8 +37,14 @@ export async function loadSnapshot(householdId: string) {
   return {
     household,
     memberships,
-    accounts,
-    cards,
+    accounts: accounts.map((a) => ({
+      ...a,
+      ownerUserId: a.ownerUserId ?? null,
+    })),
+    cards: cards.map((c) => ({
+      ...c,
+      ownerUserId: c.ownerUserId ?? null,
+    })),
     pockets,
     categories: categories.map((c) => ({
       ...c,

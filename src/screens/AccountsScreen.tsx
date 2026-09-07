@@ -6,12 +6,15 @@ import { BankMark, CashMark } from '../components/BrandMark'
 import { CardFace, CardListRow, CardsViewToggle } from '../components/CardFace'
 import { CardForm } from '../components/CardForm'
 import { DetailChevron } from '../components/DetailChevron'
+import { ViewScopeControl } from '../components/ViewScopeControl'
 import { Amount, Button, Card } from '../components/ui'
 import { accountBalance, creditCardBalance } from '../domain/balances'
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { formatLastFour } from '../domain/money'
 import { zonedYmd } from '../domain/periods'
+import { filterAccounts, filterCards } from '../domain/viewScope'
 import { useCardsView } from '../lib/cardsView'
+import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
 
 // Lists live accounts and cards; taps open detail history (or create sheets).
@@ -22,15 +25,23 @@ export function AccountsScreen() {
   const [creatingAccount, setCreatingAccount] = useState(false)
   const [creatingCard, setCreatingCard] = useState(false)
   const [cardsView, setCardsView] = useCardsView()
+  const { scope } = useResolvedViewScope()
   const today = zonedYmd()
 
   if (!snapshot?.household) return null
-  const accounts = snapshot.accounts.filter((a) => !a.archivedAt)
-  const cards = snapshot.cards.filter((c) => !c.archivedAt)
+  const allLiveAccounts = snapshot.accounts.filter((a) => !a.archivedAt)
+  const accounts = filterAccounts(allLiveAccounts, scope)
+  const cards = filterCards(
+    snapshot.cards.filter((c) => !c.archivedAt),
+    scope,
+  )
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <h1 className="mb-6 font-serif text-3xl">{t('accounts.title')}</h1>
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <h1 className="min-w-0 font-serif text-3xl">{t('accounts.title')}</h1>
+        <ViewScopeControl className="lg:hidden" />
+      </div>
 
       <section>
         <SectionHeading
@@ -112,7 +123,8 @@ export function AccountsScreen() {
           <div className="grid gap-3 sm:grid-cols-2">
             {cards.map((card) => {
               const usage = cardUsageForMonth(card, snapshot.movements, today)
-              const debt = card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+              const debt =
+                card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
               const available =
                 card.kind === 'credit' && card.creditLimit != null
                   ? card.creditLimit - (debt ?? 0)
@@ -144,7 +156,8 @@ export function AccountsScreen() {
           <div className="grid gap-2">
             {cards.map((card) => {
               const usage = cardUsageForMonth(card, snapshot.movements, today)
-              const debt = card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+              const debt =
+                card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
               const available =
                 card.kind === 'credit' && card.creditLimit != null
                   ? card.creditLimit - (debt ?? 0)
@@ -178,13 +191,15 @@ export function AccountsScreen() {
         open={creatingAccount}
         householdId={snapshot.household.id}
         existing={null}
+        memberships={snapshot.memberships}
         onClose={() => setCreatingAccount(false)}
       />
       <CardForm
         open={creatingCard}
         householdId={snapshot.household.id}
         existing={null}
-        accounts={accounts}
+        accounts={allLiveAccounts}
+        memberships={snapshot.memberships}
         onClose={() => setCreatingCard(false)}
       />
     </div>

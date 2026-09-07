@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BankPicker } from './BankPicker'
 import { CardBrandMark } from './BrandMark'
+import { OwnerPicker } from './OwnerPicker'
 import { Button, Chip, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { saveCard } from '../data/repo'
 import { CARD_BRANDS, COLOMBIAN_BANKS } from '../domain/banks'
 import { defaultCardName, resolveEntityName } from '../domain/entityName'
 import { newId, nowIso } from '../domain/ids'
 import { parseDigits } from '../domain/money'
-import type { Account, Card as CardEntity, CardBrand, CardKind } from '../domain/types'
+import type { Account, Card as CardEntity, CardBrand, CardKind, Membership } from '../domain/types'
 
 const SELECT =
   'min-h-touch w-full rounded-2xl border border-line bg-elevated px-3 text-ink outline-none'
@@ -24,12 +25,14 @@ export function CardForm({
   householdId,
   existing,
   accounts,
+  memberships,
   onClose,
 }: {
   open: boolean
   householdId: string
   existing: CardEntity | null
   accounts: Account[]
+  memberships: Membership[]
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -43,6 +46,7 @@ export function CardForm({
   const [minUses, setMinUses] = useState('')
   const [opening, setOpening] = useState('')
   const [linked, setLinked] = useState<string>(accounts[0]?.id ?? '')
+  const [ownerUserId, setOwnerUserId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -65,6 +69,7 @@ export function CardForm({
       setMinUses(existing.minUsesPerPeriod != null ? String(existing.minUsesPerPeriod) : '')
       setOpening(existing.openingBalance ? String(existing.openingBalance) : '')
       setLinked(existing.linkedAccountId ?? accounts[0]?.id ?? '')
+      setOwnerUserId(existing.ownerUserId ?? null)
       return
     }
     setFamiliarName('')
@@ -77,6 +82,7 @@ export function CardForm({
     setMinUses('')
     setOpening('')
     setLinked(accounts[0]?.id ?? '')
+    setOwnerUserId(null)
   }, [open, existing, accounts, t])
 
   const resolvedBank = bank === '__other' ? customBank.trim() : bank
@@ -108,6 +114,7 @@ export function CardForm({
       minUsesPerPeriod: minUses ? Number(minUses) : null,
       linkedAccountId: kind === 'debit' ? linked || null : null,
       openingBalance: kind === 'credit' ? parseDigits(opening) : 0,
+      ownerUserId,
       archivedAt: existing?.archivedAt ?? null,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
@@ -183,6 +190,11 @@ export function CardForm({
             onChange={(e) => setMinUses(e.target.value.replace(/\D/g, '').slice(0, 2))}
           />
         </Field>
+        <OwnerPicker
+          value={ownerUserId}
+          memberships={memberships}
+          onChange={setOwnerUserId}
+        />
         <Field label={t('accounts.familiarName')}>
           <TextInput
             value={familiarName}

@@ -200,6 +200,7 @@ export function CardDetailScreen() {
         householdId={snapshot.household.id}
         existing={card}
         accounts={accounts}
+        memberships={snapshot.memberships}
         onClose={() => setEditing(false)}
       />
     </div>

@@ -16,6 +16,7 @@ function card(partial: Partial<Card> & Pick<Card, 'id' | 'kind'>): Card {
     minUsesPerPeriod: null,
     linkedAccountId: null,
     openingBalance: 100_000,
+    ownerUserId: null,
     archivedAt: null,
     createdAt: now,
     updatedAt: now,

@@ -83,7 +83,18 @@
     "empty": "Aún no hay movimientos.",
     "emptyHint": "Toca el + abajo para registrar el primero.",
     "hideValues": "Ocultar montos",
-    "showValues": "Mostrar montos"
+    "showValues": "Mostrar montos",
+    "netWorthMine": "Mi patrimonio",
+    "netWorthOf": "Patrimonio de {{name}}"
+  },
+  "viewScope": {
+    "label": "Ver como",
+    "household": "Hogar",
+    "householdHint": "Cuentas y tarjetas de todos",
+    "person": "Persona",
+    "you": "Tú",
+    "hint": "Saldos y actividad del dueño elegido. Lo compartido queda en Hogar.",
+    "viewingAs": "Viendo como {{name}}"
   },
   "netWorth": {
     "title": "Patrimonio",
@@ -204,6 +215,8 @@
     "lastFour": "Últimos 4 dígitos",
     "familiarName": "Nombre familiar (opcional)",
     "familiarNameHint": "Ej: Nómina, Viajes",
+    "owner": "Dueño",
+    "ownerShared": "Compartido",
     "brand": "Franquicia",
     "brands": {
       "visa": "Visa",

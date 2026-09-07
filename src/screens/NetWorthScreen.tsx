@@ -7,9 +7,13 @@ import {
   formatShare,
 } from '../components/NetWorthHero'
 import { ScreenHeader } from '../components/ScreenHeader'
+import { ViewScopeControl } from '../components/ViewScopeControl'
 import { Amount, Card } from '../components/ui'
 import { netWorthBreakdown, type NetWorthItem } from '../domain/balances'
+import { casualNameOf } from '../domain/memberName'
 import { formatCop } from '../domain/money'
+import { filterAccounts, filterCards } from '../domain/viewScope'
+import { useResolvedViewScope } from '../lib/viewScope'
 import { useApp } from '../state/AppProvider'
 
 type ValueMode = 'money' | 'percent'
@@ -17,16 +21,16 @@ type ValueMode = 'money' | 'percent'
 /** Household net worth with asset/debt breakdown and composition insights. */
 export function NetWorthScreen() {
   const { t } = useTranslation()
-  const { snapshot } = useApp()
+  const { snapshot, user } = useApp()
   const [valueMode, setValueMode] = useState<ValueMode>('money')
+  const { scope } = useResolvedViewScope()
 
-  const breakdown = useMemo(
-    () =>
-      snapshot
-        ? netWorthBreakdown(snapshot.accounts, snapshot.cards, snapshot.movements)
-        : null,
-    [snapshot],
-  )
+  const breakdown = useMemo(() => {
+    if (!snapshot) return null
+    const accounts = filterAccounts(snapshot.accounts, scope)
+    const cards = filterCards(snapshot.cards, scope)
+    return netWorthBreakdown(accounts, cards, snapshot.movements)
+  }, [snapshot, scope])
 
   if (!snapshot?.household || !breakdown) return null
 
@@ -39,14 +43,32 @@ export function NetWorthScreen() {
   const coverage =
     totals.debts > 0 ? totals.assets / totals.debts : totals.assets > 0 ? null : 0
 
+  const viewedMember =
+    scope.mode === 'person'
+      ? snapshot.memberships.find((m) => m.userId === scope.userId)
+      : null
+  const netWorthLabel =
+    scope.mode === 'household'
+      ? t('dashboard.netWorth')
+      : scope.userId === user?.id
+        ? t('dashboard.netWorthMine')
+        : t('dashboard.netWorthOf', {
+            name: casualNameOf(viewedMember, viewedMember?.displayName ?? ''),
+          })
+
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <ScreenHeader title={t('netWorth.title')} fallback="/" back />
+      <ScreenHeader
+        title={t('netWorth.title')}
+        fallback="/"
+        back
+        action={<ViewScopeControl className="lg:hidden" />}
+      />
 
       <Card tone="solid">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
+            <p className="text-sm font-medium opacity-90">{netWorthLabel}</p>
             <Amount value={totals.net} className="mt-1 block text-5xl leading-none" />
           </div>
           <div
