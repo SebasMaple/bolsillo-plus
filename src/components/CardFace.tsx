@@ -181,6 +181,7 @@ export function CardListRow({
   available,
   usage,
   detailChevron = false,
+  hideValues = false,
 }: {
   name: string
   bank: string
@@ -191,6 +192,7 @@ export function CardListRow({
   available: number | null
   usage: UsageInfo | null
   detailChevron?: boolean
+  hideValues?: boolean
 }) {
   const { t } = useTranslation()
   const hasUsage = !!usage && usage.required > 0
@@ -238,7 +240,7 @@ export function CardListRow({
           </div>
         </div>
         <div className="flex shrink-0 items-start gap-2">
-          {debt != null ? <Amount value={debt} className="text-xl" /> : null}
+          {debt != null ? <Amount value={debt} hidden={hideValues} className="text-xl" /> : null}
           {detailChevron ? (
             <span
               className="hidden h-7 w-7 items-center justify-center rounded-full text-muted lg:flex"
@@ -252,7 +254,7 @@ export function CardListRow({
       </div>
       {available != null ? (
         <p className="mt-1 text-sm text-muted">
-          {t('accounts.available')}: <Amount value={available} />
+          {t('accounts.available')}: <Amount value={available} hidden={hideValues} />
         </p>
       ) : null}
       {hasUsage ? (

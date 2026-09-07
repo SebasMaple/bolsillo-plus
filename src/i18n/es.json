@@ -81,7 +81,9 @@
     "recent": "Últimos movimientos",
     "seeAll": "Ver todo",
     "empty": "Aún no hay movimientos.",
-    "emptyHint": "Toca el + abajo para registrar el primero."
+    "emptyHint": "Toca el + abajo para registrar el primero.",
+    "hideValues": "Ocultar montos",
+    "showValues": "Mostrar montos"
   },
   "netWorth": {
     "title": "Patrimonio",

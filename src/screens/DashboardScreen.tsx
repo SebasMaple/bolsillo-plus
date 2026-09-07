@@ -16,6 +16,7 @@ import {
 import { cardUsageForMonth } from '../domain/cardUsage'
 import { casualNameOf } from '../domain/memberName'
 import { addMonths, monthKey, zonedYmd } from '../domain/periods'
+import { useHideValues } from '../lib/hideValues'
 import { useApp } from '../state/AppProvider'
 
 // Picks a friendlier greeting based on the current local time.
@@ -31,6 +32,7 @@ export function DashboardScreen() {
   const { t } = useTranslation()
   const { snapshot, user } = useApp()
   const { openEdit } = useMovementSheet()
+  const { hidden: hideValues, toggle: toggleHideValues } = useHideValues()
   const today = zonedYmd()
   const thisMonth = monthKey(today)
   const lastMonth = addMonths(thisMonth, -1)
@@ -59,17 +61,35 @@ export function DashboardScreen() {
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
-      <p className="text-sm text-muted">
-        {t(greetingKey(), { name: casualNameOf(me, '—') })}
-      </p>
-      <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">
+            {t(greetingKey(), { name: casualNameOf(me, '—') })}
+          </p>
+          <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
+        </div>
+        <button
+          type="button"
+          onClick={toggleHideValues}
+          aria-pressed={hideValues}
+          aria-label={hideValues ? t('dashboard.showValues') : t('dashboard.hideValues')}
+          title={hideValues ? t('dashboard.showValues') : t('dashboard.hideValues')}
+          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-muted transition active:scale-95"
+        >
+          {hideValues ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+      </div>
 
       <Link to="/net-worth" className="mt-4 block">
         <Card tone="solid" className="transition active:scale-[0.99]">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium opacity-90">{t('dashboard.netWorth')}</p>
-              <Amount value={worth.net} className="mt-1 block text-5xl leading-none" />
+              <Amount
+                value={worth.net}
+                hidden={hideValues}
+                className="mt-1 block text-5xl leading-none"
+              />
             </div>
             <span
               className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-full lg:flex"
@@ -88,11 +108,11 @@ export function DashboardScreen() {
           >
             <div>
               <p className="text-xs opacity-75">{t('dashboard.assets')}</p>
-              <Amount value={worth.assets} className="text-lg" />
+              <Amount value={worth.assets} hidden={hideValues} className="text-lg" />
             </div>
             <div>
               <p className="text-xs opacity-75">{t('dashboard.debts')}</p>
-              <Amount value={worth.debts} className="text-lg" />
+              <Amount value={worth.debts} hidden={hideValues} className="text-lg" />
             </div>
           </div>
         </Card>
@@ -111,7 +131,7 @@ export function DashboardScreen() {
                 <DetailChevron size={14} />
               </span>
             </div>
-            <Amount value={spent} className="text-2xl" />
+            <Amount value={spent} hidden={hideValues} className="text-2xl" />
             {delta != null ? (
               <p className={`mt-1 text-xs font-medium ${delta > 0 ? 'text-danger' : 'text-ok'}`}>
                 {delta > 0 ? '+' : ''}
@@ -134,7 +154,7 @@ export function DashboardScreen() {
                 <DetailChevron size={14} />
               </span>
             </div>
-            <Amount value={income} className="text-2xl text-ok" />
+            <Amount value={income} hidden={hideValues} className="text-2xl text-ok" />
             <p className="mt-1 text-xs text-muted">{t('dashboard.thisMonth')}</p>
           </Card>
         </Link>
@@ -192,7 +212,11 @@ export function DashboardScreen() {
                 style={{ boxShadow: `inset 0 0 0 2px ${pocket.color}` }}
               >
                 <p className="text-sm font-semibold">{pocket.name}</p>
-                <Amount value={pocketBalance(pocket.id, snapshot.movements)} className="text-xl" />
+                <Amount
+                  value={pocketBalance(pocket.id, snapshot.movements)}
+                  hidden={hideValues}
+                  className="text-xl"
+                />
               </div>
             ))}
           </div>
@@ -215,5 +239,45 @@ export function DashboardScreen() {
         </div>
       )}
     </div>
+  )
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden>
+      <path
+        d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="2.75" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  )
+}
+
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden>
+      <path
+        d="M3.5 3.5l17 17"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9.9 5.6C10.6 5.4 11.3 5 12 5c6 0 9.5 7 9.5 7a16.6 16.6 0 0 1-3.4 3.9M6.1 6.5A16.4 16.4 0 0 0 2.5 12S6 19 12 19c1.5 0 2.9-.4 4.2-1"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10.1 10.2a2.75 2.75 0 0 0 3.7 3.7"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
   )
 }

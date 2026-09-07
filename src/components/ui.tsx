@@ -1,5 +1,6 @@
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { digitsFromInput, formatCop } from '../domain/money'
+import { HIDDEN_AMOUNT } from '../lib/hideValues'
 
 export function Button({
   variant = 'primary',
@@ -232,8 +233,21 @@ export function Sheet({
   )
 }
 
-export function Amount({ value, className = '' }: { value: number; className?: string }) {
-  return <span className={`font-serif tabular ${className}`}>{formatCop(value)}</span>
+export function Amount({
+  value,
+  className = '',
+  hidden = false,
+}: {
+  value: number
+  className?: string
+  /** When true, shows a fixed mask instead of the formatted amount. */
+  hidden?: boolean
+}) {
+  return (
+    <span className={`font-serif tabular ${className}`}>
+      {hidden ? HIDDEN_AMOUNT : formatCop(value)}
+    </span>
+  )
 }
 
 export function MoneyInput({

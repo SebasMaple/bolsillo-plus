@@ -81,7 +81,9 @@
     "recent": "Recent activity",
     "seeAll": "See all",
     "empty": "No movements yet.",
-    "emptyHint": "Tap + below to log the first one."
+    "emptyHint": "Tap + below to log the first one.",
+    "hideValues": "Hide amounts",
+    "showValues": "Show amounts"
   },
   "netWorth": {
     "title": "Net worth",

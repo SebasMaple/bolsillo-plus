@@ -5,6 +5,7 @@ import { formatDayLabel } from '../domain/formatDay'
 import { formatCop } from '../domain/money'
 import { movementTitle } from '../domain/movementLabel'
 import { zonedYmd } from '../domain/periods'
+import { HIDDEN_AMOUNT } from '../lib/hideValues'
 import type { Account, Card as CardEntity, Category, Movement, Pocket, Snapshot } from '../domain/types'
 import { CategoryIcon } from './CategoryIcon'
 
@@ -34,6 +35,7 @@ export function MovementRow({
   /** When set with cardDelta, amount is signed relative to credit-card debt. */
   forCardId,
   cardDelta,
+  hideValues = false,
 }: {
   movement: Movement
   snapshot: Snapshot
@@ -44,6 +46,7 @@ export function MovementRow({
   accountDelta?: number
   forCardId?: string
   cardDelta?: number
+  hideValues?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const category = snapshot.categories.find((c) => c.id === movement.categoryId)
@@ -110,9 +113,11 @@ export function MovementRow({
         : isExpense
           ? 'text-danger'
           : 'text-muted'
-  const amountLabel = useSignedDelta
-    ? `${signedDelta > 0 ? '+' : signedDelta < 0 ? '−' : ''}${formatCop(Math.abs(signedDelta))}`
-    : `${isIncome ? '+' : isExpense ? '−' : ''}${formatCop(movement.amount)}`
+  const amountLabel = hideValues
+    ? HIDDEN_AMOUNT
+    : useSignedDelta
+      ? `${signedDelta > 0 ? '+' : signedDelta < 0 ? '−' : ''}${formatCop(Math.abs(signedDelta))}`
+      : `${isIncome ? '+' : isExpense ? '−' : ''}${formatCop(movement.amount)}`
 
   const inner = (
     <>
