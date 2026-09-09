@@ -174,6 +174,7 @@
     "paidWith": "Paid with",
     "receivedIn": "Received in",
     "useCounts": "This payment counts toward the monthly minimum uses",
+    "useCountsPreview": "With this payment: {{from}} → {{to}} of {{required}} uses this month",
     "noCard": "No card",
     "pocketLabel": "Pocket",
     "noPocket": "No pocket",

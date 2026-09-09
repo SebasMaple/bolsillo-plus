@@ -697,9 +697,13 @@ function CardOptions({
                   color: 'var(--gold)',
                   background: 'color-mix(in srgb, var(--gold) 16%, var(--bg-elevated))',
                 }}
-                title={t('movement.useCounts')}
+                title={t('movement.useCountsPreview', {
+                  from: usage.uses,
+                  to: usage.uses + 1,
+                  required: usage.required,
+                })}
               >
-                −1 · {usage.uses}/{usage.required}
+                {usage.uses} → {usage.uses + 1}/{usage.required}
               </span>
             ) : null}
             {met ? (
