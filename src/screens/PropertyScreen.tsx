@@ -12,12 +12,13 @@ import {
   type Property,
   type PropertyKind,
 } from '../domain/types'
-import { useApp } from '../state/AppProvider'
+import { useEntities } from '../state/AppProvider'
 
 /** Household property (cars, houses, land) that can feed net worth. */
 export function PropertyScreen() {
   const { t } = useTranslation()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const snapshot = entities
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Property | null>(null)
 

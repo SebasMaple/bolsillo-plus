@@ -4,29 +4,34 @@ import { useTranslation } from 'react-i18next'
 import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { Amount, Card, Empty } from '../components/ui'
+import { Amount, Button, Card, Empty, Skeleton } from '../components/ui'
 import { isLive } from '../domain/balances'
+import { usePagedList } from '../lib/usePagedList'
+import { useCompanyMovements } from '../lib/useScopedMovements'
 import { useMovementSheet } from '../state/movementSheet'
-import { useApp } from '../state/AppProvider'
+import { useEntities } from '../state/AppProvider'
+import type { Snapshot } from '../domain/types'
 
 /** Movements tagged to one friendly company. */
 export function CompanyDetailScreen() {
   const { t } = useTranslation()
   const { companyId } = useParams<{ companyId: string }>()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const companyMovements = useCompanyMovements(companyId)
   const { openEdit } = useMovementSheet()
+  const paging = usePagedList(companyId)
 
-  const company = snapshot?.companies.find((c) => c.id === companyId)
+  const snapshot = useMemo<Snapshot | null>(() => {
+    if (!entities || companyMovements === undefined) return null
+    return { ...entities, movements: companyMovements }
+  }, [entities, companyMovements])
+
+  const company = entities?.companies.find((c) => c.id === companyId)
 
   const movements = useMemo(() => {
-    if (!snapshot || !companyId) return []
-    return snapshot.movements
-      .filter((m) => isLive(m) && m.companyId === companyId)
-      .sort(
-        (a, b) =>
-          b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt),
-      )
-  }, [snapshot, companyId])
+    if (!companyMovements) return []
+    return companyMovements.filter((m) => isLive(m))
+  }, [companyMovements])
 
   const totals = useMemo(() => {
     let expense = 0
@@ -38,7 +43,18 @@ export function CompanyDetailScreen() {
     return { expense, income }
   }, [movements])
 
-  if (!snapshot?.household || !company) {
+  if (!entities?.household) return null
+
+  if (companyMovements === undefined) {
+    return (
+      <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="mt-4 h-20 w-full" />
+      </div>
+    )
+  }
+
+  if (!company || !snapshot) {
     return (
       <div className="px-4 pb-8 pt-6">
         <ScreenHeader title={t('companies.title')} fallback="/companies" back />
@@ -85,7 +101,7 @@ export function CompanyDetailScreen() {
       ) : (
         <div className="mt-3">
           <MovementDayGroups
-            movements={movements}
+            movements={paging.visibleSlice(movements)}
             renderRow={(movement) => (
               <MovementRow
                 key={movement.id}
@@ -95,6 +111,15 @@ export function CompanyDetailScreen() {
               />
             )}
           />
+          {paging.hasMore(movements.length) ? (
+            <Button
+              variant="ghost"
+              className="mt-4 w-full"
+              onClick={() => paging.setShowAll(true)}
+            >
+              {t('common.showAll')}
+            </Button>
+          ) : null}
         </div>
       )}
     </div>

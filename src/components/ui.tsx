@@ -232,15 +232,15 @@ export function Sheet({
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex touch-none overscroll-none max-lg:flex-col max-lg:justify-end lg:items-center lg:justify-center lg:p-8 lg:pl-[calc(15rem+2rem)]">
+    <div className="sheet-root fixed inset-0 z-50 flex touch-none overscroll-none max-lg:flex-col max-lg:justify-end lg:items-center lg:justify-center lg:p-8 lg:pl-[calc(15rem+2rem)]">
       <button
         type="button"
-        className="absolute inset-0 bg-black/60"
+        className="sheet-backdrop absolute inset-0 bg-black/60"
         aria-label="Close"
         onClick={onClose}
       />
       <div
-        className="relative z-10 mx-auto flex w-full min-h-0 touch-auto flex-col overflow-hidden bg-cream shadow-sheet max-lg:max-h-[92dvh] max-lg:max-w-[720px] max-lg:rounded-t-3xl lg:max-h-[90vh] lg:max-w-3xl lg:rounded-3xl"
+        className="sheet-panel relative z-10 mx-auto flex w-full min-h-0 touch-auto flex-col overflow-hidden bg-cream shadow-sheet max-lg:max-h-[92dvh] max-lg:max-w-[720px] max-lg:rounded-t-3xl lg:max-h-[90vh] lg:max-w-3xl lg:rounded-3xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sheet-title"
@@ -275,6 +275,17 @@ export function Amount({
     <span className={`font-serif tabular ${className}`}>
       {hidden ? HIDDEN_AMOUNT : formatCop(value)}
     </span>
+  )
+}
+
+/** Soft pulse placeholder for loading states. */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return (
+    <div
+      className={`animate-pulse rounded-2xl ${className}`}
+      style={{ background: 'color-mix(in srgb, var(--line) 55%, var(--bg-elevated))' }}
+      aria-hidden
+    />
   )
 }
 

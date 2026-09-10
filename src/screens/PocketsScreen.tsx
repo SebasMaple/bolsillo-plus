@@ -3,19 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { Amount, Button, Card, Empty, Field, MoneyInput, Sheet, TextInput } from '../components/ui'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { savePocket } from '../data/repo'
-import { pocketBalance } from '../domain/balances'
 import { newId, nowIso } from '../domain/ids'
 import { parseDigits } from '../domain/money'
 import { POCKET_COLORS, type Pocket } from '../domain/types'
-import { useApp } from '../state/AppProvider'
+import { useLedger } from '../lib/useLedger'
+import { useEntities } from '../state/AppProvider'
 
 // Shows all pockets/envelopes so users can track money set aside for goals.
 export function PocketsScreen() {
   const { t } = useTranslation()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const ledger = useLedger()
   const [open, setOpen] = useState(false)
-  if (!snapshot?.household) return null
-  const pockets = snapshot.pockets.filter((p) => !p.archivedAt)
+  if (!entities?.household || !ledger) return null
+  const pockets = entities.pockets.filter((p) => !p.archivedAt)
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
@@ -32,7 +33,7 @@ export function PocketsScreen() {
       ) : (
         <div className="grid gap-3">
           {pockets.map((pocket) => {
-            const balance = pocketBalance(pocket.id, snapshot.movements)
+            const balance = ledger.pockets.get(pocket.id) ?? 0
             const pct =
               pocket.target && pocket.target > 0
                 ? Math.min(100, Math.round((balance / pocket.target) * 100))
@@ -69,7 +70,7 @@ export function PocketsScreen() {
       )}
       <PocketForm
         open={open}
-        householdId={snapshot.household.id}
+        householdId={entities.household.id}
         onClose={() => setOpen(false)}
       />
     </div>

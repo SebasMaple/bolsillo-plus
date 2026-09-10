@@ -8,11 +8,22 @@ alwaysApply: false
 
 ## Reading data
 
-Always use `useApp().snapshot` for UI. `snapshot` is a `Snapshot` object:
+Prefer scoped hooks to limit re-renders:
+
+- `useEntities()` — household entities (no movements); does not re-render on movement writes
+- `useMovements()` — movements only
+- `useSync()` — `online`, `pending`
+- `useData()` — combines sync + entities + movements into `snapshot`
+- `useAuth()` / `usePrefs()` — auth and UI preferences
+- `useApp()` — combines all (re-renders on any change)
+
+`snapshot` / entities shape:
 
 ```ts
-{ household, memberships, accounts, cards, pockets, categories, movements }
+{ household, memberships, accounts, cards, pockets, categories, properties, companies, movements? }
 ```
+
+Repo loaders: `loadEntities`, `loadMovements`, `loadSnapshot` (entities + movements).
 
 Never query Dexie directly from screens/components — use `repo.ts` functions.
 
@@ -32,7 +43,7 @@ saveMembership(membership)
 ```ts
 import { newId, nowIso } from '../domain/ids'
 const id = newId()        // nanoid-based
-const now = nowIso()      // ISO string in Colombia timezone
+const now = nowIso()      // UTC ISO timestamp (calendar days use zonedYmd / America/Bogota)
 ```
 
 ## Dev reset

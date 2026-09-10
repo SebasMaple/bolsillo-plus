@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { saveMovement } from '../data/repo'
 import { cardUsageForMonth } from '../domain/cardUsage'
-import { newId, nowIso } from '../domain/ids'
 import { formatLastFour } from '../domain/money'
-import { zonedYmd } from '../domain/periods'
 import { sortByName } from '../domain/sort'
 import type {
   Account,
@@ -15,7 +12,6 @@ import type {
   Pocket,
   Snapshot,
 } from '../domain/types'
-import { validateMovement } from '../domain/validate'
 import { BankMark, CardBrandMark, CashMark } from './BrandMark'
 import { CategoryPicker } from './CategoryPicker'
 import { OwnerBadge } from './OwnerBadge'
@@ -23,25 +19,8 @@ import { Button, Chip, Field, MoneyInput, Sheet, TextInput } from './ui'
 import { DateField } from './DateField'
 import { Keypad } from './Keypad'
 import { TrophyIcon } from './TrophyIcon'
-
-// ── Type metadata ────────────────────────────────────────────────────────────
-
-// cssVar is the CSS variable name for each type's accent colour.
-// We use inline styles for the tinted background because Tailwind's opacity
-// modifier (bg-danger/10) doesn't work with CSS-variable-based colors.
-const TYPE_CONFIG: Record<
-  MovementType,
-  { label: string; emoji: string; cssVar: string; textClass: string; borderClass: string; saveVariant: 'danger' | 'ok' | 'primary' | 'gold' }
-> = {
-  expense:        { label: 'movement.expense',  emoji: '↑', cssVar: '--danger', textClass: 'text-danger',        borderClass: 'border-danger',        saveVariant: 'danger'  },
-  income:         { label: 'movement.income',   emoji: '↓', cssVar: '--ok',     textClass: 'text-ok',            borderClass: 'border-ok',            saveVariant: 'ok'      },
-  transfer:       { label: 'movement.transfer', emoji: '⇄', cssVar: '--teal',   textClass: 'text-teal',          borderClass: 'border-teal',          saveVariant: 'primary' },
-  pocket_allocate:{ label: 'movement.pocket',   emoji: '⊡', cssVar: '--gold',   textClass: 'text-[var(--gold)]', borderClass: 'border-[var(--gold)]', saveVariant: 'gold'    },
-}
-
-type PayVia = 'credit' | 'account' | 'pocket'
-
-// ── Main component ───────────────────────────────────────────────────────────
+import { TYPE_CONFIG } from './movementTypeConfig'
+import { useMovementForm } from './useMovementForm'
 
 export function MovementSheet({
   open, onClose, snapshot, userId, existing = null,
@@ -53,167 +32,16 @@ export function MovementSheet({
   existing?: Movement | null
 }) {
   const { t } = useTranslation()
-  const [type, setType]                       = useState<MovementType>('expense')
-  const [digits, setDigits]                   = useState('')
-  const [categoryId, setCategoryId]           = useState<string | null>(null)
-  const [accountId, setAccountId]             = useState<string | null>(null)
-  const [toAccountId, setToAccountId]         = useState<string | null>(null)
-  const [cardId, setCardId]                   = useState<string | null>(null)
-  const [payVia, setPayVia]                   = useState<PayVia | null>(null)
-  const [pocketId, setPocketId]               = useState<string | null>(null)
-  const [allocateDirection, setAllocateDirection] = useState<'in' | 'out'>('in')
-  const [description, setDescription]         = useState('')
-  const [occurredOn, setOccurredOn]           = useState(zonedYmd())
-  const [companyId, setCompanyId]             = useState<string | null>(null)
-  const [error, setError]                     = useState<string | null>(null)
-  const amountInputRef = useRef<HTMLInputElement>(null)
-
-  const accounts = snapshot.accounts.filter((a) => !a.archivedAt)
-  const cards    = snapshot.cards.filter((c) => !c.archivedAt)
-  const creditCards = cards.filter((c) => c.kind === 'credit')
-  const pockets  = snapshot.pockets.filter((p) => !p.archivedAt)
-  const companies = snapshot.companies.filter((c) => !c.archivedAt)
-  const today = zonedYmd()
-  const isEdit = Boolean(existing)
-  const isVoided = Boolean(existing?.voidedAt)
-  const readOnly = isVoided
-  const existingId = existing?.id ?? null
-
-  // Hydrate for edit, or reset for create, whenever the sheet opens / target changes.
-  useEffect(() => {
-    if (!open) return
-    if (existing) {
-      setType(existing.type)
-      setDigits(String(existing.amount || ''))
-      setCategoryId(existing.categoryId)
-      setAccountId(existing.accountId)
-      setToAccountId(existing.toAccountId)
-      setCardId(existing.cardId)
-      setPocketId(existing.pocketId)
-      setAllocateDirection(existing.allocateDirection ?? 'in')
-      setDescription(existing.description)
-      setOccurredOn(existing.occurredOn)
-      setCompanyId(existing.companyId)
-      if (existing.cardId) setPayVia('credit')
-      else if (existing.pocketId && (existing.type === 'expense' || existing.type === 'income')) {
-        setPayVia('pocket')
-      } else if (existing.accountId) setPayVia('account')
-      else setPayVia(null)
-    } else {
-      setType('expense')
-      setDigits('')
-      setCategoryId(null)
-      setAccountId(null)
-      setToAccountId(null)
-      setCardId(null)
-      setPayVia(null)
-      setPocketId(null)
-      setAllocateDirection('in')
-      setDescription('')
-      setOccurredOn(zonedYmd())
-      setCompanyId(null)
-    }
-    setError(null)
-    // Only re-hydrate when opening or switching movement — not on every snapshot tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- existing read intentionally at open/id change
-  }, [open, existingId])
-
-  // Desktop: focus amount when opening a new movement (after category search no longer steals it).
-  useEffect(() => {
-    if (!open || isEdit || readOnly) return
-    const id = window.setTimeout(() => amountInputRef.current?.focus(), 0)
-    return () => window.clearTimeout(id)
-  }, [open, existingId, isEdit, readOnly])
-
-  const categories = useMemo(
-    () =>
-      sortByName(
-        snapshot.categories.filter((c) => {
-          if (c.archivedAt) return false
-          if (type === 'income') return c.kind === 'income'
-          if (type === 'expense') return c.kind === 'expense'
-          return false
-        }),
-      ),
-    [snapshot.categories, type],
-  )
-
-  const payModes = useMemo(() => {
-    const modes: PayVia[] = []
-    if (type === 'expense' && creditCards.length > 0) modes.push('credit')
-    if (accounts.length > 0) modes.push('account')
-    if (pockets.length > 0) modes.push('pocket')
-    return modes
-  }, [type, creditCards.length, accounts.length, pockets.length])
-
-  const needsPayViaChoice = payModes.length > 1
-
-  const draft = useMemo(() => {
-    const amount = Number(digits || '0')
-    return {
-      type,
-      amount,
-      occurredOn,
-      description: description.trim(),
-      accountId:   type === 'pocket_allocate' ? null : accountId,
-      toAccountId: type === 'transfer' ? toAccountId : null,
-      cardId:      type === 'pocket_allocate' ? null : cardId,
-      pocketId:    type === 'pocket_allocate' || type === 'expense' || type === 'income' ? pocketId : null,
-      categoryId:  type === 'expense' || type === 'income' ? categoryId : null,
-      allocateDirection: type === 'pocket_allocate' ? allocateDirection : null,
-    }
-  }, [type, digits, accountId, toAccountId, cardId, pocketId, categoryId, allocateDirection, description, occurredOn])
-
-  const canSave = !readOnly && !validateMovement(draft, accounts, cards, snapshot.categories)
-
-  async function save() {
-    if (readOnly) return
-    const invalid = validateMovement(draft, accounts, cards, snapshot.categories)
-    if (invalid) { setError(t(`movement.error.${invalid}`)); return }
-    const now = nowIso()
-    const movement: Movement = {
-      id: existing?.id ?? newId(),
-      householdId: snapshot.household!.id,
-      occurredOn:  draft.occurredOn,
-      type:        draft.type,
-      amount:      draft.amount,
-      description: draft.description,
-      accountId:   draft.accountId,
-      toAccountId: draft.toAccountId,
-      cardId:      draft.cardId,
-      pocketId:    draft.pocketId,
-      categoryId:  draft.categoryId,
-      companyId:
-        draft.type === 'expense' || draft.type === 'income' ? companyId : null,
-      allocateDirection: draft.allocateDirection,
-      createdBy: existing?.createdBy ?? userId,
-      voidedAt:  existing?.voidedAt ?? null,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    }
-    await saveMovement(movement)
-    onClose()
-  }
-
-  async function voidMovement() {
-    if (!existing || existing.voidedAt) return
-    if (!window.confirm(t('month.voidConfirm'))) return
-    await saveMovement({
-      ...existing,
-      voidedAt: nowIso(),
-      updatedAt: nowIso(),
-    })
-    onClose()
-  }
-
-  function switchPayVia(next: PayVia) {
-    if (readOnly) return
-    setPayVia(next)
-    setAccountId(null)
-    setCardId(null)
-    setPocketId(null)
-    setError(null)
-  }
+  const form = useMovementForm({ open, onClose, snapshot, userId, existing })
+  const {
+    type, digits, setDigits, categoryId, setCategoryId, accountId, setAccountId,
+    toAccountId, setToAccountId, cardId, setCardId, payVia, pocketId, setPocketId,
+    allocateDirection, setAllocateDirection, description, setDescription,
+    occurredOn, setOccurredOn, companyId, setCompanyId, error, saving, amountInputRef,
+    accounts, creditCards, pockets, companies, categories, today, isEdit, isVoided,
+    readOnly, payModes, needsPayViaChoice, canSave, save, voidMovement, switchPayVia,
+    switchType,
+  } = form
 
   const cfg = TYPE_CONFIG[type]
 
@@ -226,15 +54,7 @@ export function MovementSheet({
             key={key}
             type="button"
             disabled={readOnly}
-            onClick={() => {
-              setType(key)
-              setCategoryId(null)
-                        setAccountId(null)
-              setToAccountId(null)
-              setCardId(null)
-              setPayVia(null)
-              setPocketId(null)
-            }}
+            onClick={() => switchType(key)}
             className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-3 text-xs font-semibold transition-all disabled:opacity-60 ${
               active
                 ? `${c.textClass} ${c.borderClass}`
@@ -450,16 +270,13 @@ export function MovementSheet({
         <Field label={t('movement.amount')}>
           <MoneyInput
             inputRef={amountInputRef}
-            autoFocus={!isEdit}
             value={digits}
-            onChange={readOnly ? () => undefined : setDigits}
-            placeholder="$0"
-            className="py-4 text-center text-4xl"
+            onChange={setDigits}
             disabled={readOnly}
           />
         </Field>
       </div>
-      <div className="mt-6 grid min-w-0 gap-6">
+      <div className="mt-5 grid gap-5">
         {conceptField}
         {categorySection}
         {companySection}
@@ -471,7 +288,7 @@ export function MovementSheet({
         <Button
           className="mt-5 w-full"
           variant={cfg.saveVariant}
-          disabled={!canSave}
+          disabled={!canSave || saving}
           onClick={() => void save()}
         >
           {isEdit ? t('movement.saveChanges') : t('movement.save')}
@@ -481,6 +298,7 @@ export function MovementSheet({
         <Button
           className="mt-3 w-full"
           variant="ghost"
+          disabled={saving}
           onClick={() => void voidMovement()}
         >
           <span className="text-danger">{t('month.void')}</span>
@@ -499,6 +317,7 @@ export function MovementSheet({
     </Sheet>
   )
 }
+
 
 // ── Section wrapper ──────────────────────────────────────────────────────────
 

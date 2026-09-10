@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
 import { supabase } from '../data/supabase'
-import { saveMembership, reloadDemoData } from '../data/repo'
+import { saveMembership, reloadDemoData, loadSnapshot } from '../data/repo'
 import { demoToolsEnabled } from '../lib/demoTools'
 import { db, deleteMeta, resetAppData } from '../data/db'
 import i18n from '../i18n'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities, usePrefs } from '../state/AppProvider'
 import type { Locale } from '../domain/types'
 import {
   THEME_PALETTES,
@@ -21,13 +21,14 @@ import { casualNameOf, fullNameOf } from '../domain/memberName'
 // Secondary settings area: appearance, language, household info, export, and sign out.
 export function MoreScreen() {
   const { t } = useTranslation()
-  const { snapshot, user, theme, setTheme, palette, setPalette, refreshAuth, householdId } =
-    useApp()
+  const { user, householdId, refreshAuth } = useAuth()
+  const { entities } = useEntities()
+  const { theme, setTheme, palette, setPalette } = usePrefs()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const [sheetsMsg, setSheetsMsg] = useState<string | null>(null)
   const [demoMsg, setDemoMsg] = useState<string | null>(null)
-  const me = snapshot?.memberships.find((m) => m.userId === user?.id)
+  const me = entities?.memberships.find((m) => m.userId === user?.id)
 
   // Updates language locally and mirrors it to the membership when possible.
   async function setLocale(locale: Locale) {
@@ -40,7 +41,7 @@ export function MoreScreen() {
 
   // Copies the household invite code, with a prompt fallback for limited browsers.
   async function copyCode() {
-    const code = snapshot?.household?.inviteCode
+    const code = entities?.household?.inviteCode
     if (!code) return
     try {
       await navigator.clipboard.writeText(code)
@@ -51,10 +52,14 @@ export function MoreScreen() {
     window.setTimeout(() => setCopied(false), 1500)
   }
 
-  // Clears auth state and pending local sync state for a clean sign-out,
-  // then navigates to /login (replace so Back doesn't return to a protected route).
+  // Clears auth meta and pending sync queue, then navigates to /welcome
+  // (replace so Back doesn't return to a protected route).
   async function signOut() {
-    await supabase?.auth.signOut()
+    try {
+      await supabase?.auth.signOut()
+    } catch {
+      /* still clear local session even if network sign-out fails */
+    }
     await deleteMeta('userId')
     await deleteMeta('householdId')
     await deleteMeta('authMode')
@@ -181,10 +186,10 @@ export function MoreScreen() {
         <section className="grid gap-2">
           <SectionLabel>{t('settings.household')}</SectionLabel>
           <Card>
-            <p className="text-lg font-semibold">{snapshot?.household?.name}</p>
+            <p className="text-lg font-semibold">{entities?.household?.name}</p>
             <p className="mt-4 text-sm text-muted">{t('settings.invite')}</p>
             <p className="mt-1 font-serif text-3xl tracking-[0.3em]">
-              {snapshot?.household?.inviteCode}
+              {entities?.household?.inviteCode}
             </p>
             <Button variant="ghost" className="mt-3" onClick={() => void copyCode()}>
               {copied ? t('settings.copied') : t('settings.copy')}
@@ -192,7 +197,7 @@ export function MoreScreen() {
             <div className="mt-5 border-t border-line pt-4">
               <p className="text-sm font-medium">{t('settings.members')}</p>
               <ul className="mt-2 grid gap-1.5">
-                {snapshot?.memberships.map((m) => (
+                {entities?.memberships.map((m) => (
                   <li key={m.userId} className="flex items-center gap-2 text-sm text-muted">
                     <UserAvatar name={m.displayName} userId={m.userId} size={24} />
                     <span>{m.displayName}</span>
@@ -210,8 +215,10 @@ export function MoreScreen() {
             <Button
               variant="ghost"
               onClick={() => {
-                if (!snapshot) return
-                void import('../export/xlsx').then((mod) => mod.exportXlsx(snapshot))
+                if (!householdId) return
+                void loadSnapshot(householdId).then((snapshot) =>
+                  import('../export/xlsx').then((mod) => mod.exportXlsx(snapshot)),
+                )
               }}
             >
               {t('settings.exportXlsx')}
@@ -219,29 +226,33 @@ export function MoreScreen() {
             <Button
               variant="ghost"
               onClick={() => {
-                if (!snapshot) return
-                void import('../export/xlsx').then((mod) => mod.exportCsv(snapshot))
+                if (!householdId) return
+                void loadSnapshot(householdId).then((snapshot) =>
+                  import('../export/xlsx').then((mod) => mod.exportCsv(snapshot)),
+                )
               }}
             >
               {t('settings.exportCsv')}
             </Button>
             <Button
               onClick={() => {
-                if (!snapshot) return
-                void import('../export/sheets').then((mod) =>
-                  mod
-                    .exportToGoogleSheets(snapshot)
-                    .then((url) => {
-                      setSheetsMsg(t('settings.sheetsOk'))
-                      window.open(url, '_blank')
-                    })
-                    .catch((err: Error) => {
-                      setSheetsMsg(
-                        err.message === 'missing_client'
-                          ? t('settings.sheetsNeedClient')
-                          : t('auth.error'),
-                      )
-                    }),
+                if (!householdId) return
+                void loadSnapshot(householdId).then((snapshot) =>
+                  import('../export/sheets').then((mod) =>
+                    mod
+                      .exportToGoogleSheets(snapshot)
+                      .then((url) => {
+                        setSheetsMsg(t('settings.sheetsOk'))
+                        window.open(url, '_blank')
+                      })
+                      .catch((err: Error) => {
+                        setSheetsMsg(
+                          err.message === 'missing_client'
+                            ? t('settings.sheetsNeedClient')
+                            : t('auth.error'),
+                        )
+                      }),
+                  ),
                 )
               }}
             >

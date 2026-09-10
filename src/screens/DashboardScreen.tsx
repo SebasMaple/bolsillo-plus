@@ -2,23 +2,22 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMovementSheet } from '../state/movementSheet'
-import { Amount, Card, Empty } from '../components/ui'
+import { Amount, Card, Empty, Skeleton } from '../components/ui'
 import { CardListRow } from '../components/CardFace'
 import { DetailChevron } from '../components/DetailChevron'
+import { CompositionBar, NetWorthMetrics } from '../components/NetWorthHero'
 import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { HideValuesButton } from '../components/HideValuesButton'
 import { ViewScopeControl } from '../components/ViewScopeControl'
 import {
-  creditCardBalance,
   monthIncome,
   monthSpend,
-  netWorth,
-  pocketBalance,
+  netWorthFromLedger,
 } from '../domain/balances'
-import { cardUsageForMonth } from '../domain/cardUsage'
+import { cardUsagesForMonth } from '../domain/cardUsage'
 import { casualNameOf } from '../domain/memberName'
-import { addMonths, monthKey, zonedYmd } from '../domain/periods'
+import { addMonths, monthBounds, monthKey, zonedYmd } from '../domain/periods'
 import {
   filterAccounts,
   filterCards,
@@ -26,10 +25,15 @@ import {
   filterProperties,
 } from '../domain/viewScope'
 import { getIncludePropertyInNetWorth } from '../lib/includeProperty'
+import { useLedger } from '../lib/useLedger'
+import {
+  useMovementsInRange,
+  useRecentMovements,
+} from '../lib/useScopedMovements'
 import { useResolvedViewScope } from '../lib/viewScope'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities, usePrefs } from '../state/AppProvider'
+import type { Snapshot } from '../domain/types'
 
-// Picks a friendlier greeting based on the current local time.
 function greetingKey(): string {
   const hour = new Date().getHours()
   if (hour < 12) return 'dashboard.greetingMorning'
@@ -37,66 +41,93 @@ function greetingKey(): string {
   return 'dashboard.greetingEvening'
 }
 
-// Main household summary: worth, month stats, cards, pockets, and recent movements.
+const RECENT_FETCH = 48
+const RECENT_SHOW = 5
+
+/** Main household summary: worth, month stats, cards, pockets, and recent movements. */
 export function DashboardScreen() {
   const { t } = useTranslation()
-  const { snapshot, user, hideValues } = useApp()
+  const { entities } = useEntities()
+  const ledger = useLedger()
+  const { user } = useAuth()
+  const { hideValues } = usePrefs()
   const { openEdit } = useMovementSheet()
   const { scope } = useResolvedViewScope()
   const today = zonedYmd()
   const thisMonth = monthKey(today)
   const lastMonth = addMonths(thisMonth, -1)
+  const statsRange = useMemo(() => {
+    const start = monthBounds(lastMonth).start
+    return { start, end: today }
+  }, [lastMonth, today])
+  const monthMovements = useMovementsInRange(statsRange.start, statsRange.end)
+  const recentRaw = useRecentMovements(RECENT_FETCH)
 
-  const me = snapshot?.memberships.find((m) => m.userId === user?.id)
+  const me = entities?.memberships.find((m) => m.userId === user?.id)
 
   const scopedAccounts = useMemo(
-    () => (snapshot ? filterAccounts(snapshot.accounts, scope) : []),
-    [snapshot, scope],
+    () => (entities ? filterAccounts(entities.accounts, scope) : []),
+    [entities, scope],
   )
   const scopedCards = useMemo(
-    () => (snapshot ? filterCards(snapshot.cards, scope) : []),
-    [snapshot, scope],
+    () => (entities ? filterCards(entities.cards, scope) : []),
+    [entities, scope],
   )
-  const scopedMovements = useMemo(
-    () =>
-      snapshot
-        ? filterMovementsForScope(
-            snapshot.movements,
-            snapshot.accounts,
-            snapshot.cards,
-            scope,
-          )
-        : [],
-    [snapshot, scope],
-  )
+
+  const scopedMonthMovements = useMemo(() => {
+    if (!entities || monthMovements === undefined) return []
+    return filterMovementsForScope(
+      monthMovements,
+      entities.accounts,
+      entities.cards,
+      scope,
+    )
+  }, [entities, monthMovements, scope])
 
   const worth = useMemo(() => {
-    if (!snapshot) return { assets: 0, debts: 0, net: 0 }
-    const properties = filterProperties(snapshot.properties, scope)
-    return netWorth(
+    if (!entities || !ledger) return { assets: 0, debts: 0, net: 0 }
+    return netWorthFromLedger(
+      ledger,
       scopedAccounts,
       scopedCards,
-      snapshot.movements,
-      properties,
+      filterProperties(entities.properties, scope),
       getIncludePropertyInNetWorth(),
     )
-  }, [snapshot, scopedAccounts, scopedCards, scope])
-  const spent = monthSpend(scopedMovements, thisMonth)
-  const income = monthIncome(scopedMovements, thisMonth)
-  const spentLast = monthSpend(scopedMovements, lastMonth)
+  }, [entities, ledger, scopedAccounts, scopedCards, scope])
+
+  const spent = monthSpend(scopedMonthMovements, thisMonth)
+  const income = monthIncome(scopedMonthMovements, thisMonth)
+  const spentLast = monthSpend(scopedMonthMovements, lastMonth)
   const delta = spentLast === 0 ? null : Math.round(((spent - spentLast) / spentLast) * 100)
-  const liveMovements = scopedMovements
-    .filter((m) => !m.voidedAt)
-    .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt))
-  const recent = liveMovements.slice(0, 5)
-  const hasMoreMovements = liveMovements.length > 5
 
   const liveCards = scopedCards.filter((c) => !c.archivedAt)
-  const livePockets = snapshot?.pockets.filter((p) => !p.archivedAt) ?? []
+  const usageByCard = useMemo(
+    () => cardUsagesForMonth(liveCards, scopedMonthMovements, today, thisMonth),
+    [liveCards, scopedMonthMovements, today, thisMonth],
+  )
+
+  const scopedRecent = useMemo(() => {
+    if (!entities || recentRaw === undefined) return []
+    return filterMovementsForScope(
+      recentRaw,
+      entities.accounts,
+      entities.cards,
+      scope,
+    )
+  }, [entities, recentRaw, scope])
+  const recent = scopedRecent.slice(0, RECENT_SHOW)
+  const hasMoreMovements = scopedRecent.length > RECENT_SHOW
+
+  const rowSnapshot = useMemo<Snapshot | null>(() => {
+    if (!entities) return null
+    return { ...entities, movements: recent }
+  }, [entities, recent])
+
+  const livePockets = entities?.pockets.filter((p) => !p.archivedAt) ?? []
 
   const viewedMember =
     scope.mode === 'person'
-      ? snapshot?.memberships.find((m) => m.userId === scope.userId)
+      ? entities?.memberships.find((m) => m.userId === scope.userId)
       : null
   const netWorthLabel =
     scope.mode === 'household'
@@ -107,7 +138,21 @@ export function DashboardScreen() {
             name: casualNameOf(viewedMember, viewedMember?.displayName ?? ''),
           })
 
-  if (!snapshot?.household) return null
+  if (!entities?.household) return null
+
+  if (!ledger || monthMovements === undefined || recentRaw === undefined) {
+    return (
+      <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8" aria-busy="true">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="mt-2 h-8 w-56" />
+        <Skeleton className="mt-6 h-52 w-full rounded-3xl" />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Skeleton className="h-24 rounded-3xl" />
+          <Skeleton className="h-24 rounded-3xl" />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
@@ -116,7 +161,7 @@ export function DashboardScreen() {
           <p className="text-sm text-muted">
             {t(greetingKey(), { name: casualNameOf(me, '—') })}
           </p>
-          <p className="mt-1 font-serif text-2xl leading-tight">{snapshot.household.name}</p>
+          <p className="mt-1 font-serif text-2xl leading-tight">{entities.household.name}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
           <HideValuesButton />
@@ -134,6 +179,7 @@ export function DashboardScreen() {
                 hidden={hideValues}
                 className="mt-1 block text-5xl leading-none"
               />
+              <p className="mt-2 text-sm opacity-75">{t('netWorth.formula')}</p>
             </div>
             <span
               className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-full lg:flex"
@@ -146,18 +192,19 @@ export function DashboardScreen() {
             </span>
           </div>
 
+          <div className="mt-5">
+            <CompositionBar assets={worth.assets} debts={worth.debts} compact />
+          </div>
+
           <div
-            className="mt-4 grid grid-cols-2 gap-3 border-t pt-4"
+            className="mt-4 border-t pt-4"
             style={{ borderColor: 'color-mix(in srgb, var(--solid-fg) 20%, transparent)' }}
           >
-            <div>
-              <p className="text-xs opacity-75">{t('dashboard.assets')}</p>
-              <Amount value={worth.assets} hidden={hideValues} className="text-lg" />
-            </div>
-            <div>
-              <p className="text-xs opacity-75">{t('dashboard.debts')}</p>
-              <Amount value={worth.debts} hidden={hideValues} className="text-lg" />
-            </div>
+            <NetWorthMetrics
+              assets={worth.assets}
+              debts={worth.debts}
+              hidden={hideValues}
+            />
           </div>
         </Card>
       </Link>
@@ -214,9 +261,11 @@ export function DashboardScreen() {
           </div>
           <div className="grid gap-2">
             {liveCards.map((card) => {
-              const usage = cardUsageForMonth(card, snapshot.movements, today)
+              const usage = usageByCard.get(card.id)!
               const debt =
-                card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+                card.kind === 'credit'
+                  ? (ledger.creditCards.get(card.id) ?? card.openingBalance)
+                  : null
               const available =
                 card.kind === 'credit' && card.creditLimit != null
                   ? card.creditLimit - (debt ?? 0)
@@ -235,7 +284,7 @@ export function DashboardScreen() {
                     hideValues={hideValues}
                     detailChevron
                     ownerUserId={card.ownerUserId}
-                    memberships={snapshot.memberships}
+                    memberships={entities.memberships}
                   />
                 </Link>
               )
@@ -261,7 +310,7 @@ export function DashboardScreen() {
               >
                 <p className="text-sm font-semibold">{pocket.name}</p>
                 <Amount
-                  value={pocketBalance(pocket.id, snapshot.movements)}
+                  value={ledger.pockets.get(pocket.id) ?? 0}
                   hidden={hideValues}
                   className="text-xl"
                 />
@@ -279,7 +328,7 @@ export function DashboardScreen() {
           </Link>
         ) : null}
       </div>
-      {recent.length === 0 ? (
+      {recent.length === 0 || !rowSnapshot ? (
         <Empty title={t('dashboard.empty')} body={t('dashboard.emptyHint')} />
       ) : (
         <MovementDayGroups
@@ -288,7 +337,7 @@ export function DashboardScreen() {
             <MovementRow
               key={movement.id}
               movement={movement}
-              snapshot={snapshot}
+              snapshot={rowSnapshot}
               showDate={false}
               hideValues={hideValues}
               onClick={() => openEdit(movement)}
@@ -299,4 +348,3 @@ export function DashboardScreen() {
     </div>
   )
 }
-

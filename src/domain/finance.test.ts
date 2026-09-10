@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { accountBalance, creditCardBalance, netWorth, netWorthBreakdown, pocketBalance } from './balances'
+import {
+  accountBalance,
+  computeLedger,
+  creditCardBalance,
+  netWorth,
+  netWorthBreakdown,
+  netWorthFromLedger,
+  pocketBalance,
+} from './balances'
 import { cardUsageForMonth } from './cardUsage'
 import { formatCop } from './money'
 import { validateMovement } from './validate'
@@ -120,6 +128,29 @@ describe('balances', () => {
     expect(accountBalance(checking, movements, [debit])).toBe(1_000_000)
   })
 
+  it('excludes archived accounts and cards from net worth totals', () => {
+    const archived = account({
+      id: 'old',
+      type: 'checking',
+      openingBalance: 5_000_000,
+      archivedAt: now,
+    })
+    const archivedCard = card({
+      id: 'oldvisa',
+      kind: 'credit',
+      openingBalance: 500_000,
+      archivedAt: now,
+    })
+    const { assets, debts, net } = netWorth(
+      [checking, archived],
+      [visa, archivedCard],
+      [],
+    )
+    expect(assets).toBe(1_000_000)
+    expect(debts).toBe(80_000)
+    expect(net).toBe(920_000)
+  })
+
   it('computes net worth from assets minus loans and card debt', () => {
     const movements = [
       movement({ id: '1', type: 'expense', amount: 20_000, cardId: 'visa' }),
@@ -209,6 +240,59 @@ describe('balances', () => {
     expect(pocketBalance(pocket.id, movements)).toBe(260_000)
     expect(accountBalance(checking, movements, [])).toBe(960_000)
   })
+
+  it('computeLedger matches per-entity balance helpers in one pass', () => {
+    const pocket: Pocket = {
+      id: 'vac',
+      householdId: 'h',
+      name: 'Vacaciones',
+      target: 2_000_000,
+      color: '#0E5C55',
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    const movements = [
+      movement({ id: '1', type: 'income', amount: 500_000, accountId: 'chk' }),
+      movement({ id: '2', type: 'expense', amount: 40_000, cardId: 'visa' }),
+      movement({
+        id: '3',
+        type: 'transfer',
+        amount: 80_000,
+        accountId: 'chk',
+        cardId: 'visa',
+      }),
+      movement({
+        id: '4',
+        type: 'pocket_allocate',
+        amount: 100_000,
+        pocketId: pocket.id,
+        allocateDirection: 'in',
+      }),
+      movement({
+        id: '5',
+        type: 'expense',
+        amount: 20_000,
+        accountId: 'chk',
+        pocketId: pocket.id,
+      }),
+    ]
+    const ledger = computeLedger([checking, loan], [visa], [pocket], movements)
+    expect(ledger.accounts.get('chk')).toBe(accountBalance(checking, movements, [visa]))
+    expect(ledger.accounts.get('loan')).toBe(accountBalance(loan, movements, [visa]))
+    expect(ledger.creditCards.get('visa')).toBe(creditCardBalance(visa, movements))
+    expect(ledger.pockets.get(pocket.id)).toBe(pocketBalance(pocket.id, movements))
+  })
+
+  it('netWorthFromLedger matches netWorth without a second scan source', () => {
+    const movements = [
+      movement({ id: '1', type: 'expense', amount: 20_000, cardId: 'visa' }),
+    ]
+    const ledger = computeLedger([checking, loan], [visa], [], movements)
+    expect(netWorthFromLedger(ledger, [checking, loan], [visa])).toEqual(
+      netWorth([checking, loan], [visa], movements),
+    )
+  })
 })
 
 describe('card usage', () => {
@@ -244,6 +328,16 @@ describe('card usage', () => {
       movement({ id: '1', type: 'expense', amount: 1, cardId: 'visa', occurredOn: '2026-08-02' }),
     ]
     expect(cardUsageForMonth(visa, movements, '2026-09-02', '2026-08').status).toBe('missed')
+  })
+
+  it('does not mark the last day of the month as missed yet', () => {
+    const movements = [
+      movement({ id: '1', type: 'expense', amount: 1, cardId: 'visa', occurredOn: '2026-09-01' }),
+    ]
+    const usage = cardUsageForMonth(visa, movements, '2026-09-30', '2026-09')
+    expect(usage.remainingDays).toBe(1)
+    expect(usage.status).not.toBe('missed')
+    expect(usage.status).toBe('risk')
   })
 })
 

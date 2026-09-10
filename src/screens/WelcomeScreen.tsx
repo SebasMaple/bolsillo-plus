@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ensureLocalUser } from '../data/repo'
-import { useApp } from '../state/AppProvider'
+import { useAuth } from '../state/AppProvider'
 import { isCloudEnabled } from '../data/supabase'
 
 /**
@@ -12,7 +12,7 @@ import { isCloudEnabled } from '../data/supabase'
 export function WelcomeScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { refreshAuth } = useApp()
+  const { refreshAuth } = useAuth()
 
   // Creates a local-only user and goes straight into the app.
   async function useLocally() {

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { useApp } from '../state/AppProvider'
+import { usePrefs } from '../state/AppProvider'
 
 /** Circular control matching ViewScopeControl idle styling. */
 export function HideValuesButton({ className = '' }: { className?: string }) {
   const { t } = useTranslation()
-  const { hideValues, toggleHideValues } = useApp()
+  const { hideValues, toggleHideValues } = usePrefs()
 
   return (
     <button

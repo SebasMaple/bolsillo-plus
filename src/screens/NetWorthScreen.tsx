@@ -8,8 +8,8 @@ import {
 } from '../components/NetWorthHero'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ViewScopeControl } from '../components/ViewScopeControl'
-import { Amount, Card } from '../components/ui'
-import { netWorthBreakdown, type NetWorthItem } from '../domain/balances'
+import { Amount, Card, Skeleton } from '../components/ui'
+import { netWorthBreakdownFromLedger, type NetWorthItem } from '../domain/balances'
 import { casualNameOf } from '../domain/memberName'
 import { formatCop } from '../domain/money'
 import { filterAccounts, filterCards, filterProperties } from '../domain/viewScope'
@@ -17,32 +17,45 @@ import {
   getIncludePropertyInNetWorth,
   setIncludePropertyInNetWorth,
 } from '../lib/includeProperty'
+import { useLedger } from '../lib/useLedger'
 import { useResolvedViewScope } from '../lib/viewScope'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities } from '../state/AppProvider'
 
 type ValueMode = 'money' | 'percent'
 
 /** Household net worth with asset/debt breakdown and composition insights. */
 export function NetWorthScreen() {
   const { t } = useTranslation()
-  const { snapshot, user } = useApp()
+  const { entities } = useEntities()
+  const ledger = useLedger()
+  const { user } = useAuth()
   const [valueMode, setValueMode] = useState<ValueMode>('money')
   const [includeProperty, setIncludeProperty] = useState(getIncludePropertyInNetWorth)
   const { scope } = useResolvedViewScope()
 
   const breakdown = useMemo(() => {
-    if (!snapshot) return null
-    const accounts = filterAccounts(snapshot.accounts, scope)
-    const cards = filterCards(snapshot.cards, scope)
-    const properties = filterProperties(snapshot.properties, scope)
-    return netWorthBreakdown(accounts, cards, snapshot.movements, properties, includeProperty)
-  }, [snapshot, scope, includeProperty])
+    if (!entities || !ledger) return null
+    const accounts = filterAccounts(entities.accounts, scope)
+    const cards = filterCards(entities.cards, scope)
+    const properties = filterProperties(entities.properties, scope)
+    return netWorthBreakdownFromLedger(ledger, accounts, cards, properties, includeProperty)
+  }, [entities, ledger, scope, includeProperty])
 
-  if (!snapshot?.household || !breakdown) return null
+  if (!entities?.household) return null
+
+  if (!ledger || !breakdown) {
+    return (
+      <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8" aria-busy="true">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="mt-6 h-48 w-full rounded-3xl" />
+        <Skeleton className="mt-4 h-32 w-full" />
+      </div>
+    )
+  }
 
   const { assets, debts, properties, totals } = breakdown
-  const liveAssets = assets.filter((i) => !i.archived || i.amount !== 0)
-  const liveDebts = debts.filter((i) => !i.archived || i.amount !== 0)
+  const liveAssets = assets.filter((i) => !i.archived)
+  const liveDebts = debts.filter((i) => !i.archived)
   const liveProperties = properties.filter((i) => !i.archived)
   const liquidAssetsTotal = liveAssets.reduce((s, i) => s + i.amount, 0)
 
@@ -53,7 +66,7 @@ export function NetWorthScreen() {
 
   const viewedMember =
     scope.mode === 'person'
-      ? snapshot.memberships.find((m) => m.userId === scope.userId)
+      ? entities.memberships.find((m) => m.userId === scope.userId)
       : null
   const netWorthLabel =
     scope.mode === 'household'

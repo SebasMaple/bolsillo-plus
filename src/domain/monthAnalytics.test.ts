@@ -80,7 +80,7 @@ describe('monthAnalytics', () => {
     expect(percentDelta(120, 100)).toBe(20)
     expect(percentDelta(80, 100)).toBe(-20)
     expect(percentDelta(50, 0)).toBe(null)
-    expect(yearAverage([0, 100, 200, 0], 3)).toBe(150)
+    expect(yearAverage([0, 100, 200, 0], 3)).toBe(100)
   })
 
   it('rolls subcategory spend into parent', () => {

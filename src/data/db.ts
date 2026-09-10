@@ -71,6 +71,11 @@ export class BolsilloDB extends Dexie {
       movements:
         'id, householdId, occurredOn, type, cardId, accountId, pocketId, categoryId, companyId, createdBy, voidedAt',
     })
+    // Compound date index for month/range scans without loading the full ledger.
+    this.version(4).stores({
+      movements:
+        'id, householdId, [householdId+occurredOn], occurredOn, type, cardId, accountId, toAccountId, pocketId, categoryId, companyId, createdBy, voidedAt',
+    })
   }
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities, useSync } from '../state/AppProvider'
 import { isCloudEnabled } from '../data/supabase'
 import { fullNameOf } from '../domain/memberName'
 import { UserAvatar } from './UserAvatar'
@@ -31,11 +31,13 @@ export function AppShell({
   onAdd: () => void
 }) {
   const { t } = useTranslation()
-  const { online, pending, snapshot, user } = useApp()
+  const { online, pending } = useSync()
+  const { entities } = useEntities()
+  const { user } = useAuth()
   const location = useLocation()
-  const hideNav = location.pathname.startsWith('/guide') || !snapshot?.household
+  const hideNav = location.pathname.startsWith('/guide') || !entities?.household
   const showScope = !hideNav && usesShellViewScope(location.pathname)
-  const me = snapshot?.memberships.find((m) => m.userId === user?.id)
+  const me = entities?.memberships.find((m) => m.userId === user?.id)
   const avatarName = fullNameOf(
     me,
     user?.email?.split('@')[0] || t('settings.you'),

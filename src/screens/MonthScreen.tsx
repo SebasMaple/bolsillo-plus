@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState, startTransition } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMovementSheet } from '../state/movementSheet'
 import { CategoryBreakdown } from '../components/CategoryBreakdown'
@@ -6,7 +6,8 @@ import { MonthChart, type DayDetail, type DayPoint } from '../components/MonthCh
 import { MovementDayGroups } from '../components/MovementDayGroups'
 import { MovementRow } from '../components/MovementRow'
 import { ViewScopeControl } from '../components/ViewScopeControl'
-import { Amount, Button, Card, Chip, Empty, Field, Sheet } from '../components/ui'
+import { MonthFilterSheet } from '../components/MonthFilterSheet'
+import { Amount, Button, Card, Chip, Empty, Skeleton } from '../components/ui'
 import { categoryGroups, categoryPathLabel } from '../domain/categories'
 import { movementTitle } from '../domain/movementLabel'
 import {
@@ -35,26 +36,34 @@ import {
   filterCards,
   filterMovementsForScope,
 } from '../domain/viewScope'
+import { usePagedList } from '../lib/usePagedList'
+import { useMonthAnalyticsMovements } from '../lib/useScopedMovements'
 import { useResolvedViewScope } from '../lib/viewScope'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities } from '../state/AppProvider'
+import type { Snapshot } from '../domain/types'
 
 const MOVEMENT_PAGE_SIZE = 20
 
 // Timeline + analytics for one month: compare chart, chip filters, voidable list.
 export function MonthScreen() {
   const { t, i18n } = useTranslation()
-  const { snapshot, user } = useApp()
+  const { entities } = useEntities()
+  const { user } = useAuth()
   const { openEdit } = useMovementSheet()
   const { scope } = useResolvedViewScope()
   const [month, setMonth] = useState(monthKey(zonedYmd()))
   const [filters, setFilters] = useState<MonthFilters>(emptyMonthFilters)
   const [compare, setCompare] = useState<MonthCompareMode>('lastMonth')
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [showAllMovements, setShowAllMovements] = useState(false)
+  const paging = usePagedList(`${month}:${JSON.stringify(filters)}`, MOVEMENT_PAGE_SIZE)
 
-  useEffect(() => {
-    setShowAllMovements(false)
-  }, [month, filters])
+  // Only the analytics window (prev month + calendar year) — not the full ledger.
+  const rangeMovements = useMonthAnalyticsMovements(month)
+
+  const snapshot = useMemo<Snapshot | null>(() => {
+    if (!entities || rangeMovements === undefined) return null
+    return { ...entities, movements: rangeMovements }
+  }, [entities, rangeMovements])
 
   const lastMonth = previousMonthKey(month)
   const year = yearOf(month)
@@ -142,13 +151,16 @@ export function MonthScreen() {
 
     const categories = categorySpendBreakdown(liveCurrent, snapshot.categories)
 
+    const categoryById = new Map(snapshot.categories.map((c) => [c.id, c]))
+    const accountById = new Map(scopedAccounts.map((a) => [a.id, a]))
+
     const dayDetails: Record<number, DayDetail> = {}
     for (const m of liveCurrent) {
       if (m.type !== seriesType) continue
       const day = Number(m.occurredOn.slice(8, 10))
       if (!dayDetails[day]) dayDetails[day] = { amount: 0, items: [] }
-      const category = snapshot.categories.find((c) => c.id === m.categoryId)
-      const account = snapshot.accounts.find((a) => a.id === m.accountId)
+      const category = m.categoryId ? categoryById.get(m.categoryId) : undefined
+      const account = m.accountId ? accountById.get(m.accountId) : undefined
       const label = movementTitle(m, {
         category: categoryPathLabel(category, snapshot.categories),
         account: account?.name,
@@ -177,9 +189,22 @@ export function MonthScreen() {
       categories,
       dayDetails,
     }
-  }, [snapshot, scopedMovements, rows, month, lastMonth, year, monthIdx, filters, compare])
+  }, [snapshot, scopedMovements, scopedAccounts, rows, month, lastMonth, year, monthIdx, filters, compare])
 
-  if (!snapshot?.household) return null
+  if (!entities?.household) return null
+  if (!snapshot) {
+    return (
+      <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="mt-6 h-12 w-full" />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+        <Skeleton className="mt-4 h-48 w-full" />
+      </div>
+    )
+  }
   const { timezone } = snapshot.household
 
   const filtered = activeFilterCount(filters) > 0
@@ -267,7 +292,7 @@ export function MonthScreen() {
           type="button"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-lg text-ink"
           aria-label={t('month.prev')}
-          onClick={() => setMonth(addMonths(month, -1))}
+          onClick={() => startTransition(() => setMonth(addMonths(month, -1)))}
         >
           ‹
         </button>
@@ -276,7 +301,7 @@ export function MonthScreen() {
           type="button"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-elevated text-lg text-ink"
           aria-label={t('month.next')}
-          onClick={() => setMonth(addMonths(month, 1))}
+          onClick={() => startTransition(() => setMonth(addMonths(month, 1)))}
         >
           ›
         </button>
@@ -454,9 +479,7 @@ export function MonthScreen() {
       ) : (
         <>
           <MovementDayGroups
-            movements={
-              showAllMovements ? rows : rows.slice(0, MOVEMENT_PAGE_SIZE)
-            }
+            movements={paging.visibleSlice(rows)}
             renderRow={(movement) => (
               <MovementRow
                 key={movement.id}
@@ -467,19 +490,19 @@ export function MonthScreen() {
               />
             )}
           />
-          {!showAllMovements && rows.length > MOVEMENT_PAGE_SIZE ? (
+          {paging.hasMore(rows.length) ? (
             <Button
               variant="ghost"
               className="mt-4 w-full"
-              onClick={() => setShowAllMovements(true)}
+              onClick={() => paging.setShowAll(true)}
             >
-              {t('month.showAll')}
+              {t('common.showAll')}
             </Button>
           ) : null}
         </>
       )}
 
-      <FilterSheet
+      <MonthFilterSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
         filters={filters}
@@ -539,122 +562,6 @@ function SummaryStat({
         <p className="mt-1 text-xs text-muted">{compareHint}</p>
       )}
     </Card>
-  )
-}
-
-function FilterSheet({
-  open,
-  onClose,
-  filters,
-  onChange,
-  accounts,
-  cards,
-  pockets,
-  categories,
-  companies,
-  who,
-}: {
-  open: boolean
-  onClose: () => void
-  filters: MonthFilters
-  onChange: (f: MonthFilters) => void
-  accounts: [string, string][]
-  cards: [string, string][]
-  pockets: [string, string][]
-  categories: [string, string][]
-  companies: [string, string][]
-  who: [string, string][]
-}) {
-  const { t } = useTranslation()
-
-  function setField<K extends keyof MonthFilters>(key: K, value: MonthFilters[K]) {
-    onChange({ ...filters, [key]: value })
-  }
-
-  return (
-    <Sheet open={open} title={t('month.filters')} onClose={onClose}>
-      <div className="grid gap-5 pb-2">
-        <ChipRow
-          label={t('movement.account')}
-          value={filters.accountId}
-          options={accounts}
-          onChange={(v) => setField('accountId', v)}
-        />
-        <ChipRow
-          label={t('movement.card')}
-          value={filters.cardId}
-          options={cards}
-          onChange={(v) => setField('cardId', v)}
-        />
-        <ChipRow
-          label={t('movement.pocketLabel')}
-          value={filters.pocketId}
-          options={pockets}
-          onChange={(v) => setField('pocketId', v)}
-        />
-        <ChipRow
-          label={t('movement.category')}
-          value={filters.categoryId}
-          options={categories}
-          onChange={(v) => setField('categoryId', v)}
-        />
-        <ChipRow
-          label={t('month.filterCompany')}
-          value={filters.companyId}
-          options={companies}
-          onChange={(v) => setField('companyId', v)}
-        />
-        <ChipRow
-          label={t('month.who')}
-          value={filters.who}
-          options={who}
-          onChange={(v) => setField('who', v)}
-        />
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              onChange(emptyMonthFilters())
-            }}
-          >
-            {t('month.clearFilters')}
-          </Button>
-          <Button variant="primary" onClick={onClose}>
-            {t('common.ok')}
-          </Button>
-        </div>
-      </div>
-    </Sheet>
-  )
-}
-
-function ChipRow({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: string
-  options: [string, string][]
-  onChange: (v: string) => void
-}) {
-  const { t } = useTranslation()
-  if (options.length === 0) return null
-  return (
-    <Field label={label}>
-      <div className="flex flex-wrap gap-2">
-        <Chip active={!value} onClick={() => onChange('')}>
-          {t('month.all')}
-        </Chip>
-        {options.map(([id, name]) => (
-          <Chip key={id} active={value === id} onClick={() => onChange(id)}>
-            {name}
-          </Chip>
-        ))}
-      </div>
-    </Field>
   )
 }
 

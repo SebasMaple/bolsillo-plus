@@ -13,12 +13,13 @@ import {
 } from '../domain/categoryMeta'
 import { newId, nowIso } from '../domain/ids'
 import type { Category, CategoryKind } from '../domain/types'
-import { useApp } from '../state/AppProvider'
+import { useEntities } from '../state/AppProvider'
 
 // Tree of main categories with nested subcategories; create, edit, and archive.
 export function CategoriesScreen() {
   const { t } = useTranslation()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const snapshot = entities
   const [kind, setKind] = useState<CategoryKind>('expense')
   const [formOpen, setFormOpen] = useState(false)
   const [name, setName] = useState('')

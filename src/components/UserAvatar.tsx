@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { casualNameOf, fullNameOf } from '../domain/memberName'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities } from '../state/AppProvider'
 
 /** Solid hues that keep white initials readable in light and dark themes. */
 const AVATAR_COLORS = ['#0E5C55', '#8B6914', '#9A3412', '#3D5A80', '#2F6F4E', '#6B3D5A']
@@ -73,10 +73,11 @@ export function CurrentUserChip({
   className?: string
 }) {
   const { t } = useTranslation()
-  const { user, snapshot } = useApp()
+  const { user } = useAuth()
+  const { entities } = useEntities()
   if (!user) return null
 
-  const me = snapshot?.memberships.find((m) => m.userId === user.id)
+  const me = entities?.memberships.find((m) => m.userId === user.id)
   const fallback = user.email?.split('@')[0] || t('settings.you')
   const fullName = fullNameOf(me, fallback)
   const casual = casualNameOf(me, fallback)

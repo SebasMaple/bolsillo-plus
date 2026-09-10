@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { casualNameOf, fullNameOf } from '../domain/memberName'
 import { useResolvedViewScope } from '../lib/viewScope'
-import { useApp } from '../state/AppProvider'
+import { useAuth, useEntities } from '../state/AppProvider'
 import { UserAvatar } from './UserAvatar'
 
 /**
@@ -20,14 +20,15 @@ export function ViewScopeControl({
   embedded?: boolean
 }) {
   const { t } = useTranslation()
-  const { snapshot, user } = useApp()
+  const { entities } = useEntities()
+  const { user } = useAuth()
   const { selected, setViewScope } = useResolvedViewScope()
   const [open, setOpen] = useState(false)
   const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
-  const memberships = snapshot?.memberships ?? []
+  const memberships = entities?.memberships ?? []
   const filtered = selected !== 'household'
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export function ViewScopeControl({
     }
   }, [open])
 
-  if (!snapshot?.household || memberships.length === 0) return null
+  if (!entities?.household || memberships.length === 0) return null
 
   const activeMember =
     selected === 'household'

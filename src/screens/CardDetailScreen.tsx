@@ -8,7 +8,7 @@ import { MovementRow } from '../components/MovementRow'
 import { OwnerBadge } from '../components/OwnerBadge'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { TrophyIcon } from '../components/TrophyIcon'
-import { Amount, Card, Empty } from '../components/ui'
+import { Amount, Button, Card, Empty, Skeleton } from '../components/ui'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { creditCardBalance } from '../domain/balances'
 import {
@@ -21,18 +21,28 @@ import { cardUsageForMonth } from '../domain/cardUsage'
 import { formatDayRangeLabel } from '../domain/formatDay'
 import { formatCop, formatLastFour } from '../domain/money'
 import { zonedYmd } from '../domain/periods'
-import { useApp } from '../state/AppProvider'
+import type { Snapshot } from '../domain/types'
+import { usePagedList } from '../lib/usePagedList'
+import { useCardMovements } from '../lib/useScopedMovements'
+import { useEntities } from '../state/AppProvider'
 import { useMovementSheet } from '../state/movementSheet'
 
 export function CardDetailScreen() {
   const { t, i18n } = useTranslation()
   const { cardId } = useParams<{ cardId: string }>()
   const navigate = useNavigate()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const cardMovements = useCardMovements(cardId)
   const { openEdit } = useMovementSheet()
   const [period, setPeriod] = useState<CardPeriodId>('all')
   const [editing, setEditing] = useState(false)
   const today = zonedYmd()
+  const paging = usePagedList(`${cardId}:${period}`)
+
+  const snapshot = useMemo<Snapshot | null>(() => {
+    if (!entities || cardMovements === undefined) return null
+    return { ...entities, movements: cardMovements }
+  }, [entities, cardMovements])
 
   const card = snapshot?.cards.find((c) => c.id === cardId)
   const accounts = snapshot?.accounts.filter((a) => !a.archivedAt) ?? []
@@ -43,9 +53,19 @@ export function CardDetailScreen() {
     return cardPeriodSummary(card, snapshot.movements, bounds)
   }, [snapshot, card, period, today])
 
-  if (!snapshot?.household) return null
+  if (!entities?.household) return null
 
-  if (!card) {
+  if (cardMovements === undefined) {
+    return (
+      <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="mt-6 h-24 w-full" />
+        <Skeleton className="mt-4 h-32 w-full" />
+      </div>
+    )
+  }
+
+  if (!card || !snapshot) {
     return (
       <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
         <ScreenHeader title={t('accounts.cardDetailMissing')} fallback="/accounts" back />
@@ -201,39 +221,50 @@ export function CardDetailScreen() {
       {rows.length === 0 ? (
         <Empty title={t('accounts.emptyMovements')} body={t('accounts.emptyMovementsHint')} />
       ) : (
-        <MovementDayGroups
-          movements={rows}
-          renderRow={(movement) => {
-            if (isCredit) {
-              const delta = movementDeltaForCard(movement, card.id)
+        <>
+          <MovementDayGroups
+            movements={paging.visibleSlice(rows)}
+            renderRow={(movement) => {
+              if (isCredit) {
+                const delta = movementDeltaForCard(movement, card.id)
+                return (
+                  <MovementRow
+                    key={movement.id}
+                    movement={movement}
+                    snapshot={snapshot}
+                    showDate={false}
+                    forCardId={card.id}
+                    cardDelta={delta}
+                    onClick={() => openEdit(movement)}
+                  />
+                )
+              }
               return (
                 <MovementRow
                   key={movement.id}
                   movement={movement}
                   snapshot={snapshot}
                   showDate={false}
-                  forCardId={card.id}
-                  cardDelta={delta}
                   onClick={() => openEdit(movement)}
                 />
               )
-            }
-            return (
-              <MovementRow
-                key={movement.id}
-                movement={movement}
-                snapshot={snapshot}
-                showDate={false}
-                onClick={() => openEdit(movement)}
-              />
-            )
-          }}
-        />
+            }}
+          />
+          {paging.hasMore(rows.length) ? (
+            <Button
+              variant="ghost"
+              className="mt-4 w-full"
+              onClick={() => paging.setShowAll(true)}
+            >
+              {t('common.showAll')}
+            </Button>
+          ) : null}
+        </>
       )}
 
       <CardForm
         open={editing}
-        householdId={snapshot.household.id}
+        householdId={snapshot.household!.id}
         existing={card}
         accounts={accounts}
         memberships={snapshot.memberships}

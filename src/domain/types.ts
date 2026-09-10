@@ -107,7 +107,7 @@ export interface Property {
   householdId: string
   name: string
   kind: PropertyKind
-  /** Estimated value in COP cents. */
+  /** Estimated value in integer COP pesos (not centavos). */
   value: number
   /** Membership userId; null = shared household property. */
   ownerUserId: string | null
@@ -159,5 +159,8 @@ export interface Snapshot {
   companies: Company[]
   movements: Movement[]
 }
+
+/** Snapshot without movements — cheap to refresh when only entities change. */
+export type HouseholdEntities = Omit<Snapshot, 'movements'>
 
 export const POCKET_COLORS = ['#0E5C55', '#C4A35A', '#B45309', '#3D5A80', '#7A4E7A', '#2F6F4E']

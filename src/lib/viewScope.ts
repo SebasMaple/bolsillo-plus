@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { resolveViewScope, type ViewScope } from '../domain/viewScope'
-import { useApp } from '../state/AppProvider'
+import { useEntities, usePrefs } from '../state/AppProvider'
 
 /** Resolved household/person scope from shared AppProvider preference. */
 export function useResolvedViewScope(): {
@@ -9,10 +9,11 @@ export function useResolvedViewScope(): {
   selected: string
   setViewScope: (next: string) => void
 } {
-  const { snapshot, viewScopeStored, setViewScope } = useApp()
+  const { entities } = useEntities()
+  const { viewScopeStored, setViewScope } = usePrefs()
   const memberIds = useMemo(
-    () => new Set(snapshot?.memberships.map((m) => m.userId) ?? []),
-    [snapshot],
+    () => new Set(entities?.memberships.map((m) => m.userId) ?? []),
+    [entities],
   )
   const scope = useMemo(
     () => resolveViewScope(viewScopeStored, memberIds),

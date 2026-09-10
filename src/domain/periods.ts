@@ -53,10 +53,11 @@ export function monthBounds(yearMonth: string): { start: string; end: string; la
   }
 }
 
+/** Calendar days left in the month including today (last day → 1). */
 export function remainingDaysInMonth(todayYmd: string): number {
   const bounds = monthBounds(monthKey(todayYmd))
   const day = Number(todayYmd.slice(8, 10))
-  return Math.max(0, bounds.lastDay - day)
+  return Math.max(0, bounds.lastDay - day + 1)
 }
 
 export function inMonth(ymd: string, yearMonth: string): boolean {

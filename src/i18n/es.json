@@ -202,7 +202,8 @@
       "category": "Elige una categoría.",
       "description": "El concepto es demasiado largo.",
       "allocateDirection": "Elige si metes o sacas dinero.",
-      "debitMismatch": "Esa tarjeta débito está ligada a otra cuenta."
+      "debitMismatch": "Esa tarjeta débito está ligada a otra cuenta.",
+      "saveFailed": "No se pudo guardar. Intenta de nuevo."
     }
   },
   "accounts": {
@@ -449,6 +450,7 @@
     "ok": "Listo",
     "loading": "Cargando…",
     "back": "Volver",
+    "showAll": "Ver todos",
     "today": "Hoy",
     "yesterday": "Ayer",
     "tomorrow": "Mañana",

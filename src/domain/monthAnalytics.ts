@@ -134,11 +134,12 @@ export function percentDelta(current: number, baseline: number): number | null {
   return Math.round(((current - baseline) / baseline) * 100)
 }
 
+/** Average across months 1..throughMonthInclusive, including quiet (zero) months. */
 export function yearAverage(totals: number[], throughMonthInclusive: number): number {
-  const slice = totals.slice(0, Math.max(1, throughMonthInclusive))
-  const withData = slice.filter((v) => v > 0)
-  if (withData.length === 0) return 0
-  return Math.round(withData.reduce((a, b) => a + b, 0) / withData.length)
+  const n = Math.max(1, throughMonthInclusive)
+  const slice = totals.slice(0, n)
+  if (slice.length === 0) return 0
+  return Math.round(slice.reduce((a, b) => a + b, 0) / slice.length)
 }
 
 export function previousMonthKey(yearMonth: string): string {

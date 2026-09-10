@@ -202,7 +202,8 @@
       "category": "Pick a category.",
       "description": "The concept is too long.",
       "allocateDirection": "Choose whether you are adding or removing.",
-      "debitMismatch": "That debit card is linked to a different account."
+      "debitMismatch": "That debit card is linked to a different account.",
+      "saveFailed": "Couldn’t save. Try again."
     }
   },
   "accounts": {
@@ -449,6 +450,7 @@
     "ok": "Done",
     "loading": "Loading…",
     "back": "Back",
+    "showAll": "Show all",
     "today": "Today",
     "yesterday": "Yesterday",
     "tomorrow": "Tomorrow",

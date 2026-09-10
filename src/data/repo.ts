@@ -18,7 +18,7 @@ import { log } from '../lib/log'
 import { db, getMeta, setMeta } from './db'
 import { queueWrite } from './outbox'
 
-export async function loadSnapshot(householdId: string) {
+export async function loadEntities(householdId: string) {
   const [
     household,
     membershipsRaw,
@@ -28,7 +28,6 @@ export async function loadSnapshot(householdId: string) {
     categories,
     properties,
     companies,
-    movements,
   ] = await Promise.all([
     db.households.get(householdId),
     db.memberships.where('householdId').equals(householdId).toArray(),
@@ -38,7 +37,6 @@ export async function loadSnapshot(householdId: string) {
     db.categories.where('householdId').equals(householdId).toArray(),
     db.properties.where('householdId').equals(householdId).toArray(),
     db.companies.where('householdId').equals(householdId).toArray(),
-    db.movements.where('householdId').equals(householdId).toArray(),
   ])
   const memberships = membershipsRaw.map((m) => {
     const displayName = m.displayName ?? ''
@@ -72,11 +70,125 @@ export async function loadSnapshot(householdId: string) {
       ...c,
       taxId: c.taxId ?? null,
     })),
-    movements: movements.map((m) => ({
-      ...m,
-      companyId: m.companyId ?? null,
-    })),
   }
+}
+
+export async function loadMovements(householdId: string): Promise<Movement[]> {
+  const movements = await db.movements.where('householdId').equals(householdId).toArray()
+  return movements.map(normalizeMovement)
+}
+
+/** Inclusive YYYY-MM-DD range via compound index (does not load out-of-range rows). */
+export async function loadMovementsInRange(
+  householdId: string,
+  startYmd: string,
+  endYmdInclusive: string,
+): Promise<Movement[]> {
+  const movements = await db.movements
+    .where('[householdId+occurredOn]')
+    .between([householdId, startYmd], [householdId, endYmdInclusive], true, true)
+    .toArray()
+  return movements.map(normalizeMovement)
+}
+
+/**
+ * Newest live movements via compound index (over-fetches to skip voided rows).
+ * Prefer this over loading the full ledger for dashboard “recent” strips.
+ */
+export async function loadRecentMovements(
+  householdId: string,
+  limit = 20,
+): Promise<Movement[]> {
+  const overfetch = Math.max(limit * 4, 48)
+  const rows = await db.movements
+    .where('[householdId+occurredOn]')
+    .between([householdId, ''], [householdId, '\uffff'], true, true)
+    .reverse()
+    .limit(overfetch)
+    .toArray()
+  return rows
+    .map(normalizeMovement)
+    .filter((m) => !m.voidedAt)
+    .sort(
+      (a, b) =>
+        b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt),
+    )
+    .slice(0, limit)
+}
+
+/** Live (non-voided) movement counts keyed by companyId — one table scan, no React snapshot. */
+export async function loadCompanyMovementCounts(
+  householdId: string,
+): Promise<Map<string, number>> {
+  const rows = await db.movements.where('householdId').equals(householdId).toArray()
+  const counts = new Map<string, number>()
+  for (const m of rows) {
+    if (m.voidedAt || !m.companyId) continue
+    counts.set(m.companyId, (counts.get(m.companyId) ?? 0) + 1)
+  }
+  return counts
+}
+
+export async function loadMovementsForAccount(
+  householdId: string,
+  accountId: string,
+): Promise<Movement[]> {
+  const [from, to] = await Promise.all([
+    db.movements.where('accountId').equals(accountId).toArray(),
+    db.movements.where('toAccountId').equals(accountId).toArray(),
+  ])
+  const byId = new Map<string, Movement>()
+  for (const raw of [...from, ...to]) {
+    if (raw.householdId !== householdId) continue
+    byId.set(raw.id, normalizeMovement(raw))
+  }
+  return [...byId.values()].sort(
+    (a, b) =>
+      b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt),
+  )
+}
+
+export async function loadMovementsForCard(
+  householdId: string,
+  cardId: string,
+): Promise<Movement[]> {
+  const rows = await db.movements.where('cardId').equals(cardId).toArray()
+  return rows
+    .filter((m) => m.householdId === householdId)
+    .map(normalizeMovement)
+    .sort(
+      (a, b) =>
+        b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt),
+    )
+}
+
+export async function loadMovementsForCompany(
+  householdId: string,
+  companyId: string,
+): Promise<Movement[]> {
+  const rows = await db.movements.where('companyId').equals(companyId).toArray()
+  return rows
+    .filter((m) => m.householdId === householdId)
+    .map(normalizeMovement)
+    .sort(
+      (a, b) =>
+        b.occurredOn.localeCompare(a.occurredOn) || b.createdAt.localeCompare(a.createdAt),
+    )
+}
+
+function normalizeMovement(m: Movement): Movement {
+  return {
+    ...m,
+    companyId: m.companyId ?? null,
+  }
+}
+
+export async function loadSnapshot(householdId: string) {
+  const [entities, movements] = await Promise.all([
+    loadEntities(householdId),
+    loadMovements(householdId),
+  ])
+  return { ...entities, movements }
 }
 
 export async function createHousehold(input: {
@@ -226,58 +338,80 @@ export async function joinHouseholdLocal(household: Household, membership: Membe
 }
 
 export async function saveAccount(account: Account) {
-  await db.accounts.put(account)
-  await queueWrite('accounts', 'upsert', account)
+  await db.transaction('rw', db.accounts, db.outbox, async () => {
+    await db.accounts.put(account)
+    await queueWrite('accounts', 'upsert', account)
+  })
 }
 
 export async function saveCard(card: Card) {
-  await db.cards.put(card)
-  await queueWrite('cards', 'upsert', card)
+  await db.transaction('rw', db.cards, db.outbox, async () => {
+    await db.cards.put(card)
+    await queueWrite('cards', 'upsert', card)
+  })
 }
 
 export async function savePocket(pocket: Pocket) {
-  await db.pockets.put(pocket)
-  await queueWrite('pockets', 'upsert', pocket)
+  await db.transaction('rw', db.pockets, db.outbox, async () => {
+    await db.pockets.put(pocket)
+    await queueWrite('pockets', 'upsert', pocket)
+  })
 }
 
 export async function saveCategory(category: Category) {
-  await db.categories.put(category)
-  await queueWrite('categories', 'upsert', category)
+  await db.transaction('rw', db.categories, db.outbox, async () => {
+    await db.categories.put(category)
+    await queueWrite('categories', 'upsert', category)
+  })
 }
 
 export async function saveProperty(property: Property) {
-  await db.properties.put(property)
-  await queueWrite('properties', 'upsert', property)
+  await db.transaction('rw', db.properties, db.outbox, async () => {
+    await db.properties.put(property)
+    await queueWrite('properties', 'upsert', property)
+  })
 }
 
 export async function saveCompany(company: Company) {
-  await db.companies.put(company)
-  await queueWrite('companies', 'upsert', company)
+  await db.transaction('rw', db.companies, db.outbox, async () => {
+    await db.companies.put(company)
+    await queueWrite('companies', 'upsert', company)
+  })
 }
 
 export async function saveMovement(movement: Movement) {
-  await db.movements.put(movement)
-  await queueWrite('movements', 'upsert', movement)
+  await db.transaction('rw', db.movements, db.outbox, async () => {
+    await db.movements.put(movement)
+    await queueWrite('movements', 'upsert', movement)
+  })
 }
 
 export async function saveMembership(membership: Membership) {
-  await db.memberships.put(membership)
-  await queueWrite('memberships', 'upsert', membership)
+  await db.transaction('rw', db.memberships, db.outbox, async () => {
+    await db.memberships.put(membership)
+    await queueWrite('memberships', 'upsert', membership)
+  })
 }
 
 export async function saveHousehold(household: Household) {
-  await db.households.put(household)
-  await queueWrite('households', 'upsert', household)
+  await db.transaction('rw', db.households, db.outbox, async () => {
+    await db.households.put(household)
+    await queueWrite('households', 'upsert', household)
+  })
 }
 
 export async function currentUserId(): Promise<string | undefined> {
   return getMeta('userId')
 }
 
+/**
+ * Ensures a local-mode user exists. Always sets authMode to `local` so a stale
+ * cloud session cannot leave the app stuck with userId set but user=null.
+ * Reuses an existing userId so household memberships stay linked.
+ */
 export async function ensureLocalUser(): Promise<string> {
   const existing = await getMeta('userId')
-  if (existing) return existing
-  const id = newId()
+  const id = existing ?? newId()
   await setMeta('userId', id)
   await setMeta('authMode', 'local')
   return id

@@ -6,7 +6,7 @@ import { resetAppData } from '../data/db'
 import { demoToolsEnabled } from '../lib/demoTools'
 import { isCloudEnabled, supabase } from '../data/supabase'
 import { Button, Field, TextInput } from '../components/ui'
-import { useApp } from '../state/AppProvider'
+import { useAuth } from '../state/AppProvider'
 
 type AuthTab = 'signin' | 'signup'
 
@@ -17,7 +17,7 @@ type AuthTab = 'signin' | 'signup'
  */
 export function LoginScreen() {
   const { t } = useTranslation()
-  const { refreshAuth } = useApp()
+  const { refreshAuth } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [tab, setTab] = useState<AuthTab>(

@@ -42,6 +42,6 @@ State: `useApp()` from `src/state/AppProvider.tsx` — exposes `user`, `snapshot
 
 ## Money
 
-- All amounts in integer COP cents stored as numbers.
+- All amounts in integer COP pesos (not centavos) stored as numbers.
 - Display with `formatCop()` from `src/domain/money.ts` → `$1'000.000`.
 - Never use `bg-danger/10` or similar opacity modifiers on CSS-var colors.

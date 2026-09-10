@@ -3,21 +3,23 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { DetailChevron } from '../components/DetailChevron'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { Button, Card, Field, SectionEmpty, Sheet, TextInput } from '../components/ui'
+import { Button, Card, Field, SectionEmpty, Sheet, Skeleton, TextInput } from '../components/ui'
 import { saveCompany } from '../data/repo'
 import { newId, nowIso } from '../domain/ids'
 import type { Company } from '../domain/types'
-import { useApp } from '../state/AppProvider'
+import { useCompanyMovementCounts } from '../lib/useScopedMovements'
+import { useEntities } from '../state/AppProvider'
 
 /** Friendly companies used to tag movements for tax tracking. */
 export function CompaniesScreen() {
   const { t } = useTranslation()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const movementCountByCompany = useCompanyMovementCounts()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Company | null>(null)
 
-  if (!snapshot?.household) return null
-  const companies = snapshot.companies.filter((c) => !c.archivedAt)
+  if (!entities?.household) return null
+  const companies = entities.companies.filter((c) => !c.archivedAt)
 
   function openCreate() {
     setEditing(null)
@@ -32,7 +34,12 @@ export function CompaniesScreen() {
       />
       <p className="mt-1 text-sm text-muted">{t('companies.subtitle')}</p>
 
-      {companies.length === 0 ? (
+      {movementCountByCompany === undefined ? (
+        <div className="mt-4 grid gap-3" aria-busy="true">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      ) : companies.length === 0 ? (
         <SectionEmpty
           className="mt-4"
           body={t('companies.empty')}
@@ -42,9 +49,7 @@ export function CompaniesScreen() {
       ) : (
         <div className="mt-4 grid gap-3">
           {companies.map((company) => {
-            const count = snapshot.movements.filter(
-              (m) => !m.voidedAt && m.companyId === company.id,
-            ).length
+            const count = movementCountByCompany.get(company.id) ?? 0
             return (
               <Card key={company.id} className="p-0 overflow-hidden">
                 <Link
@@ -83,7 +88,7 @@ export function CompaniesScreen() {
 
       <CompanyForm
         open={open}
-        householdId={snapshot.household.id}
+        householdId={entities.household.id}
         existing={editing}
         onClose={() => {
           setOpen(false)

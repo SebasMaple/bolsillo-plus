@@ -35,7 +35,11 @@ export function MovementDayGroups({
           t,
         })
         return (
-          <section key={day}>
+          <section
+            key={day}
+            className="movement-day-group"
+            style={{ contentVisibility: 'auto', containIntrinsicSize: '0 120px' }}
+          >
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
               {dayLabel}
             </h3>

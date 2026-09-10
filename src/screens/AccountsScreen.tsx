@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { AccountForm } from '../components/AccountForm'
@@ -8,34 +8,69 @@ import { CardForm } from '../components/CardForm'
 import { DetailChevron } from '../components/DetailChevron'
 import { OwnerBadge } from '../components/OwnerBadge'
 import { ViewScopeControl } from '../components/ViewScopeControl'
-import { Amount, Card, SectionEmpty } from '../components/ui'
-import { accountBalance, creditCardBalance } from '../domain/balances'
-import { cardUsageForMonth } from '../domain/cardUsage'
+import { Amount, Card, SectionEmpty, Skeleton } from '../components/ui'
+import { cardUsagesForMonth } from '../domain/cardUsage'
 import { formatLastFour } from '../domain/money'
-import { zonedYmd } from '../domain/periods'
+import { monthBounds, monthKey, zonedYmd } from '../domain/periods'
 import { filterAccounts, filterCards } from '../domain/viewScope'
 import { useCardsView } from '../lib/cardsView'
+import { useLedger } from '../lib/useLedger'
+import { useMovementsInRange } from '../lib/useScopedMovements'
 import { useResolvedViewScope } from '../lib/viewScope'
-import { useApp } from '../state/AppProvider'
+import { useEntities } from '../state/AppProvider'
 
 // Lists live accounts and cards; taps open detail history (or create sheets).
 export function AccountsScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { snapshot } = useApp()
+  const { entities } = useEntities()
+  const ledger = useLedger()
   const [creatingAccount, setCreatingAccount] = useState(false)
   const [creatingCard, setCreatingCard] = useState(false)
   const [cardsView, setCardsView] = useCardsView()
   const { scope } = useResolvedViewScope()
   const today = zonedYmd()
+  const thisMonth = monthKey(today)
+  const monthRange = monthBounds(thisMonth)
+  const monthMovements = useMovementsInRange(monthRange.start, today)
 
-  if (!snapshot?.household) return null
-  const allLiveAccounts = snapshot.accounts.filter((a) => !a.archivedAt)
-  const accounts = filterAccounts(allLiveAccounts, scope)
-  const cards = filterCards(
-    snapshot.cards.filter((c) => !c.archivedAt),
-    scope,
+  const allLiveAccounts = useMemo(
+    () => (entities ? entities.accounts.filter((a) => !a.archivedAt) : []),
+    [entities],
   )
+  const accounts = useMemo(
+    () => filterAccounts(allLiveAccounts, scope),
+    [allLiveAccounts, scope],
+  )
+  const cards = useMemo(
+    () =>
+      entities
+        ? filterCards(
+            entities.cards.filter((c) => !c.archivedAt),
+            scope,
+          )
+        : [],
+    [entities, scope],
+  )
+  const usageByCard = useMemo(
+    () =>
+      monthMovements
+        ? cardUsagesForMonth(cards, monthMovements, today, thisMonth)
+        : new Map(),
+    [cards, monthMovements, today, thisMonth],
+  )
+
+  if (!entities?.household) return null
+
+  if (!ledger || monthMovements === undefined) {
+    return (
+      <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8" aria-busy="true">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="mt-6 h-24 w-full" />
+        <Skeleton className="mt-3 h-24 w-full" />
+      </div>
+    )
+  }
 
   return (
     <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-4xl lg:px-8">
@@ -77,7 +112,7 @@ export function AccountsScreen() {
                         <span className="truncate">{account.name}</span>
                         <OwnerBadge
                           ownerUserId={account.ownerUserId}
-                          memberships={snapshot.memberships}
+                          memberships={entities.memberships}
                           size={20}
                           className="shrink-0"
                         />
@@ -93,7 +128,7 @@ export function AccountsScreen() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Amount
-                      value={accountBalance(account, snapshot.movements, snapshot.cards)}
+                      value={ledger.accounts.get(account.id) ?? account.openingBalance}
                       className="text-xl"
                     />
                     <span
@@ -131,9 +166,11 @@ export function AccountsScreen() {
         ) : cardsView === 'plastic' ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {cards.map((card) => {
-              const usage = cardUsageForMonth(card, snapshot.movements, today)
+              const usage = usageByCard.get(card.id)!
               const debt =
-                card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+                card.kind === 'credit'
+                  ? (ledger.creditCards.get(card.id) ?? card.openingBalance)
+                  : null
               const available =
                 card.kind === 'credit' && card.creditLimit != null
                   ? card.creditLimit - (debt ?? 0)
@@ -157,7 +194,7 @@ export function AccountsScreen() {
                     usage={usage}
                     detailChevron
                     ownerUserId={card.ownerUserId}
-                    memberships={snapshot.memberships}
+                    memberships={entities.memberships}
                   />
                 </button>
               )
@@ -166,9 +203,11 @@ export function AccountsScreen() {
         ) : (
           <div className="grid gap-2">
             {cards.map((card) => {
-              const usage = cardUsageForMonth(card, snapshot.movements, today)
+              const usage = usageByCard.get(card.id)!
               const debt =
-                card.kind === 'credit' ? creditCardBalance(card, snapshot.movements) : null
+                card.kind === 'credit'
+                  ? (ledger.creditCards.get(card.id) ?? card.openingBalance)
+                  : null
               const available =
                 card.kind === 'credit' && card.creditLimit != null
                   ? card.creditLimit - (debt ?? 0)
@@ -191,7 +230,7 @@ export function AccountsScreen() {
                     usage={usage}
                     detailChevron
                     ownerUserId={card.ownerUserId}
-                    memberships={snapshot.memberships}
+                    memberships={entities.memberships}
                   />
                 </button>
               )
@@ -202,17 +241,17 @@ export function AccountsScreen() {
 
       <AccountForm
         open={creatingAccount}
-        householdId={snapshot.household.id}
+        householdId={entities.household.id}
         existing={null}
-        memberships={snapshot.memberships}
+        memberships={entities.memberships}
         onClose={() => setCreatingAccount(false)}
       />
       <CardForm
         open={creatingCard}
-        householdId={snapshot.household.id}
+        householdId={entities.household.id}
         existing={null}
         accounts={allLiveAccounts}
-        memberships={snapshot.memberships}
+        memberships={entities.memberships}
         onClose={() => setCreatingCard(false)}
       />
     </div>

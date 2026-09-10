@@ -10,6 +10,13 @@ import type {
   Property,
 } from '../domain/types'
 
+/** Coerce cloud numeric fields to integer COP pesos; bad values become 0. */
+function integerPesos(value: unknown, fallback = 0): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return fallback
+  return Math.round(n)
+}
+
 export function toSnakeHousehold(row: Household) {
   return {
     id: row.id,
@@ -90,7 +97,7 @@ export function fromSnakeAccount(row: Record<string, unknown>): Account {
     type: row.type as Account['type'],
     bank: row.bank == null ? null : String(row.bank),
     lastFour: row.last_four == null || row.last_four === '' ? null : String(row.last_four),
-    openingBalance: Number(row.opening_balance),
+    openingBalance: integerPesos(row.opening_balance),
     ownerUserId: row.owner_user_id == null ? null : String(row.owner_user_id),
     archivedAt: (row.archived_at as string | null) ?? null,
     createdAt: String(row.created_at),
@@ -127,10 +134,10 @@ export function fromSnakeCard(row: Record<string, unknown>): Card {
     kind: row.kind as Card['kind'],
     brand: (row.brand as Card['brand']) ?? null,
     lastFour: row.last_four == null || row.last_four === '' ? null : String(row.last_four),
-    creditLimit: row.credit_limit == null ? null : Number(row.credit_limit),
-    minUsesPerPeriod: row.min_uses_per_period == null ? null : Number(row.min_uses_per_period),
+    creditLimit: row.credit_limit == null ? null : integerPesos(row.credit_limit),
+    minUsesPerPeriod: row.min_uses_per_period == null ? null : integerPesos(row.min_uses_per_period, 0),
     linkedAccountId: (row.linked_account_id as string | null) ?? null,
-    openingBalance: Number(row.opening_balance ?? 0),
+    openingBalance: integerPesos(row.opening_balance ?? 0),
     ownerUserId: row.owner_user_id == null ? null : String(row.owner_user_id),
     archivedAt: (row.archived_at as string | null) ?? null,
     createdAt: String(row.created_at),
@@ -156,7 +163,7 @@ export function fromSnakePocket(row: Record<string, unknown>): Pocket {
     id: String(row.id),
     householdId: String(row.household_id),
     name: String(row.name),
-    target: row.target == null ? null : Number(row.target),
+    target: row.target == null ? null : integerPesos(row.target),
     color: String(row.color),
     archivedAt: (row.archived_at as string | null) ?? null,
     createdAt: String(row.created_at),
@@ -222,7 +229,7 @@ export function fromSnakeMovement(row: Record<string, unknown>): Movement {
     householdId: String(row.household_id),
     occurredOn: String(row.occurred_on),
     type: row.type as Movement['type'],
-    amount: Number(row.amount),
+    amount: integerPesos(row.amount),
     description: String(row.description ?? ''),
     accountId: (row.account_id as string | null) ?? null,
     toAccountId: (row.to_account_id as string | null) ?? null,
@@ -258,7 +265,7 @@ export function fromSnakeProperty(row: Record<string, unknown>): Property {
     householdId: String(row.household_id),
     name: String(row.name),
     kind: row.kind as Property['kind'],
-    value: Number(row.value),
+    value: integerPesos(row.value),
     ownerUserId: row.owner_user_id == null ? null : String(row.owner_user_id),
     archivedAt: (row.archived_at as string | null) ?? null,
     createdAt: String(row.created_at),

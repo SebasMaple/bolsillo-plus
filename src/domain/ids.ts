@@ -1,13 +1,19 @@
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** Largest multiple of alphabet length that fits in a byte — rejection sampling. */
+const ALPHABET_MAX = Math.floor(256 / ALPHABET.length) * ALPHABET.length
 
 export function randomInviteCode(length = 6): string {
   let out = ''
   const cryptoObj = globalThis.crypto
   if (cryptoObj?.getRandomValues) {
-    const bytes = new Uint8Array(length)
-    cryptoObj.getRandomValues(bytes)
-    for (let i = 0; i < length; i += 1) {
-      out += ALPHABET[bytes[i] % ALPHABET.length]
+    while (out.length < length) {
+      const bytes = new Uint8Array(length - out.length)
+      cryptoObj.getRandomValues(bytes)
+      for (const b of bytes) {
+        if (b >= ALPHABET_MAX) continue
+        out += ALPHABET[b % ALPHABET.length]
+        if (out.length >= length) break
+      }
     }
     return out
   }

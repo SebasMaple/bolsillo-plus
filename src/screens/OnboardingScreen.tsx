@@ -12,7 +12,7 @@ import {
   type ThemePalette,
 } from '../domain/theme'
 import i18n from '../i18n'
-import { useApp } from '../state/AppProvider'
+import { useAuth, usePrefs } from '../state/AppProvider'
 import { log, logError } from '../lib/log'
 
 /**
@@ -22,7 +22,8 @@ import { log, logError } from '../lib/log'
  */
 export function OnboardingScreen() {
   const { t } = useTranslation()
-  const { refreshAuth, user, theme, setTheme, palette, setPalette } = useApp()
+  const { refreshAuth, user } = useAuth()
+  const { theme, setTheme, palette, setPalette } = usePrefs()
   const navigate = useNavigate()
 
   // Signs out and goes back to the welcome screen.
